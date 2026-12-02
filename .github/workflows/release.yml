@@ -281,7 +281,7 @@ jobs:
 
       - name: Install cosign (sigstore)
         # Pinned action; sigstore-managed. ~5 MiB download, runs in <2s.
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
 
       - name: Sign tarball with cosign (keyless via OIDC)
         # `--bundle` packs the signature, signing certificate, and
@@ -396,7 +396,7 @@ jobs:
           ( cd dist && shasum -a 256 "proxxx-${VERSION}.cdx.json" > "proxxx-${VERSION}.cdx.json.sha256" )
 
       - name: Install cosign (sigstore)
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
 
       - name: Sign the SBOM with cosign (keyless via OIDC)
         # Same keyless, transparency-logged signature as the tarballs
