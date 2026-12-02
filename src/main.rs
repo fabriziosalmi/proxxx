@@ -162,7 +162,13 @@ fn main() -> Result<()> {
         .max_log_files(14)
         .build(&log_dir)
         .map_err(|e| anyhow::anyhow!("log appender init failed: {e}"))?;
-    let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
+    // The guard flushes the writer's buffer when dropped. Every
+    // `std::process::exit` below goes through `exit_flushed`, which drops
+    // it first: `process::exit` runs no destructors, so a command that
+    // failed could leave the log file empty (the startup record and the
+    // error lost; tests/logging_surface_test.rs failed 7 runs in 80 under
+    // load).
+    let (non_blocking, log_guard) = tracing_appender::non_blocking(file_appender);
 
     // Audit 2026-09-09 (#270) — two fixes here.
     //
@@ -285,7 +291,7 @@ fn main() -> Result<()> {
                 if let Err(e) = cli::refuse_cli_secret_for_fanout(cli_secret.as_deref(), "fleet") {
                     // Same exit code as the CLI path maps a ConfigError to.
                     eprintln!("Fatal Error: {e:#}");
-                    std::process::exit(3);
+                    exit_flushed(log_guard, 3);
                 }
                 rt.block_on(async {
                     while let Some(profile) = tui::fleet::run_fleet(None).await? {
@@ -336,7 +342,7 @@ fn main() -> Result<()> {
                         let _ = util::format::print(&result_array, cli.format);
                     }
                     if exit_code != 0 {
-                        std::process::exit(exit_code);
+                        exit_flushed(log_guard, exit_code);
                     }
                 }
                 Err(e) => {
@@ -438,7 +444,7 @@ fn main() -> Result<()> {
                             util::wrap::eprint_wrapped(&format!("  hint: {h}"), 2);
                         }
                     }
-                    std::process::exit(exit_code);
+                    exit_flushed(log_guard, exit_code);
                 }
             }
         }
@@ -469,6 +475,14 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Drop the log writer's guard, which flushes what it buffered to the log
+/// file, then exit with `code`. `std::process::exit` alone runs no
+/// destructors.
+fn exit_flushed(log_guard: tracing_appender::non_blocking::WorkerGuard, code: i32) -> ! {
+    drop(log_guard);
+    std::process::exit(code)
 }
 
 #[cfg(test)]
