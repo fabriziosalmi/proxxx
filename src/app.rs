@@ -54,7 +54,11 @@ pub struct AppState {
     pub active_tasks: std::collections::HashMap<u32, String>,
     pub op_queue: Vec<queue::QueuedOp>,
     pub selected_guests: std::collections::HashSet<u32>,
-    pub storage_trend: std::collections::HashMap<String, (u64, u64)>, // pool -> (past_timestamp, past_used)
+    /// (node, storage) -> (past timestamp, past used bytes). A storage is
+    /// listed once per node: keyed by its name alone, the last node's
+    /// value overwrote the others and their rows computed trend and ETA
+    /// from another node's history.
+    pub storage_trend: std::collections::HashMap<(String, String), (u64, u64)>,
     pub cluster_tasks: Vec<crate::api::types::TaskInfo>,
 
     // Timeline state

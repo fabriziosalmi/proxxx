@@ -938,3 +938,33 @@ fn the_heatmap_cuts_names_by_characters_and_fits_them_when_it_can() {
     assert!(dump.contains("abcdeféxyz0123456789abc…"), "{dump}");
     assert!(dump.contains("alpine-existing-vm"), "{dump}");
 }
+
+/// Each node's `local` gets the trend of its own history: keyed by the
+/// storage name alone, the second node's past value overwrote the first
+/// and both rows showed the same trend.
+#[test]
+fn storage_trend_is_per_node() {
+    let mut state = lab_like_state();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let day_ago = now - 86_400;
+    // Both `local` pools use 4 GiB now; one grew by 1 GiB in a day, the
+    // other by 2 GiB.
+    state
+        .storage_trend
+        .insert(("pve-test-1".into(), "local".into()), (day_ago, 3 << 30));
+    state
+        .storage_trend
+        .insert(("pve-test-2".into(), "local".into()), (day_ago, 2 << 30));
+    let dump = render_to_string(160, 10, |f| views::storage::draw(f, f.area(), &state));
+    let row = |node: &str| {
+        dump.lines()
+            .find(|l| l.contains(node) && l.contains(" local ") && !l.contains("local-lvm"))
+            .unwrap_or_else(|| panic!("no local row for {node}:\n{dump}"))
+            .to_string()
+    };
+    assert!(row("pve-test-1").contains("+1.0G"), "{}", row("pve-test-1"));
+    assert!(row("pve-test-2").contains("+2.0G"), "{}", row("pve-test-2"));
+}
