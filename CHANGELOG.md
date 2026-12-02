@@ -16,9 +16,19 @@ SemVer contract:
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-02
+
+Headline: **the supply chain is green again, and a failed command keeps
+its log.** Four advisories in the lockfiles are fixed, a command that
+fails no longer loses the lines still buffered for its log file, and the TUI
+storage view computes each node's trend from that node's history. No
+change reaches existing setups beyond those fixes.
+
 ### Security
 
-- **`curve25519-dalek` 5.0.0 → 5.1.0 (RUSTSEC-2026-0620), in `Cargo.lock` and `fuzz/Cargo.lock`.** The AVX-512 backend could compute a wrong scalar multiplication on an attacker-chosen point. proxxx's builds do not select that backend (no `curve25519_dalek_backend` cfg, no `target-cpu=native` or `avx512ifma` target feature in `release.yml` or the cargo config), so released binaries were not exposed; the nightly `cargo audit` and `cargo deny` failed on the lockfile from 2026-12-01 and blocked every Dependabot pull request. The crate comes in through `russh` (`ed25519-dalek`).
+- **`url` 2.5.8 → 2.5.9 (RUSTSEC-2026-0592) and `cookie` 0.18.1 → 0.18.3 (RUSTSEC-2026-0594), in both lockfiles (#565).** `url` could overflow the stack in `Url::origin()` on a nested `blob:` URL; `cookie` could repeat private-cookie nonces in a process that forks. The nightly CI was red on both from 2026-11-21.
+- **`quinn-udp` 0.5.14 → 0.5.16 (RUSTSEC-2026-0538), in both lockfiles (#560).** Its receive loop could spin after a truncated datagram. `quinn-udp` is in the lockfile but not in proxxx's resolved build graph. RUSTSEC-2026-0543 ("chrono is unmaintained", informational, no patched version, also pulled by `russh-util`) is a documented ignore in `.cargo/audit.toml` and `deny.toml`.
+- **`curve25519-dalek` 5.0.0 → 5.1.0 (RUSTSEC-2026-0620), in `Cargo.lock` and `fuzz/Cargo.lock` (#570).** The AVX-512 backend could compute a wrong scalar multiplication on an attacker-chosen point. proxxx's builds do not select that backend (no `curve25519_dalek_backend` cfg, no `target-cpu=native` or `avx512ifma` target feature in `release.yml` or the cargo config), so released binaries were not exposed; the nightly `cargo audit` and `cargo deny` failed on the lockfile from 2026-12-01 and blocked every Dependabot pull request. The crate comes in through `russh` (`ed25519-dalek`).
 
 ### Fixed
 
@@ -28,6 +38,14 @@ SemVer contract:
 ### Tests and tooling
 
 - **CI and the local gate check that `fuzz/Cargo.lock` matches `fuzz/Cargo.toml` (#573).** The fuzz crate depends on proxxx by path, so a new direct dependency of proxxx changes its lockfile too; #557 added `chrono` and left it behind, and `cargo audit`, which reads the lock without resolving it, stayed green. `cargo metadata --locked --manifest-path fuzz/Cargo.toml` now runs in CI and in `scripts/gate.sh`; it refuses the lockfile as it was before #558.
+
+- **CI is shorter and every job has a time limit (#561).** The build-and-test job no longer builds a glibc release binary that no release ships (the musl job still compiles the release profile), every job has a `timeout-minutes` of about three times its observed maximum, and CodeQL skips its analysis on pull requests that change no Rust while still reporting the required check.
+- **Dependabot waits 7 days after a version is published before it proposes it (#566), and its patch and minor updates merge on their own once every required check is green (#567).** Security updates are not delayed; a major, or a group that hides one, stays for a human.
+
+### Dependencies
+
+- `russh` 0.65.1 → 0.65.4 (#568); `flate2` 1.1.11, `clap` 4.6.10, `clap_complete` 4.6.12, `anyhow` 1.0.105, `zeroize` 1.9.2 (#575). GitHub Actions: `github/codeql-action` 4.39.5, `sigstore/cosign-installer` 4.1.4, `ossf/scorecard-action` 2.6.0 (#571), pinned by commit SHA.
+- The cloud-image registry is re-pinned to the latest upstream builds (#559): Ubuntu 22.04 build 20261109, Debian 12 build 20261117-2665, Debian 13 build 20261123-2671, Rocky 9.9 build 20261112.0. Each checksum was compared with the upstream SHA256SUMS, SHA512SUMS or CHECKSUM file before the merge.
 
 ## [0.19.0] - 2026-11-13
 
