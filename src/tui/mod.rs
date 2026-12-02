@@ -532,9 +532,10 @@ pub async fn run(
     let past = now.saturating_sub(24 * 3600);
     if let Ok(past_cache) = crate::app::cache::load_state_at(&profile_label, past) {
         for pool in past_cache.storage {
-            state
-                .storage_trend
-                .insert(pool.storage.clone(), (past_cache.timestamp, pool.used));
+            state.storage_trend.insert(
+                (pool.node.clone(), pool.storage.clone()),
+                (past_cache.timestamp, pool.used),
+            );
         }
     }
 

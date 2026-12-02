@@ -131,7 +131,10 @@ fn draw_storage_table(f: &mut Frame, area: Rect, state: &AppState) {
             let mut trend_str = "-".to_string();
             let mut eta_str = "-".to_string();
 
-            if let Some(&(past_time, past_used)) = state.storage_trend.get(&pool.storage) {
+            if let Some(&(past_time, past_used)) = state
+                .storage_trend
+                .get(&(pool.node.clone(), pool.storage.clone()))
+            {
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .unwrap_or_default()
