@@ -249,6 +249,14 @@ jobs:
         # -0486) until v0.18.0. Same policy and ignores as the root lock.
         run: cargo audit --deny warnings -f fuzz/Cargo.lock
 
+      - name: fuzz/Cargo.lock matches fuzz/Cargo.toml
+        # The fuzz crate depends on proxxx by path, so a new direct
+        # dependency of proxxx changes fuzz/Cargo.lock too. #557 added
+        # chrono and left the fuzz lock behind; cargo audit reads the lock
+        # without resolving it and stayed green. `--locked` fails when the
+        # lock would have to change.
+        run: cargo metadata --locked --format-version 1 --manifest-path fuzz/Cargo.toml > /dev/null
+
   deny:
     name: Supply-chain policy (cargo-deny)
     runs-on: ubuntu-latest
