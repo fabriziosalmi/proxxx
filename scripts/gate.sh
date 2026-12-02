@@ -135,6 +135,7 @@ fi
 run audit cargo audit --deny warnings
 # #542: the fuzz harness lockfile, audited like the root one in CI.
 run audit-fuzz cargo audit --deny warnings -f fuzz/Cargo.lock
+run fuzz-locked sh -c 'cargo metadata --locked --format-version 1 --manifest-path fuzz/Cargo.toml > /dev/null'
 
 # ── Stage 4: supply-chain policy (cargo-deny) ──
 # Companion to stage 3 (cargo-audit). audit checks RustSec advisories
