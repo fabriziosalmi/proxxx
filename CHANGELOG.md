@@ -20,6 +20,10 @@ SemVer contract:
 
 - **`curve25519-dalek` 5.0.0 → 5.1.0 (RUSTSEC-2026-0620), in `Cargo.lock` and `fuzz/Cargo.lock`.** The AVX-512 backend could compute a wrong scalar multiplication on an attacker-chosen point. proxxx's builds do not select that backend (no `curve25519_dalek_backend` cfg, no `target-cpu=native` or `avx512ifma` target feature in `release.yml` or the cargo config), so released binaries were not exposed; the nightly `cargo audit` and `cargo deny` failed on the lockfile from 2026-12-01 and blocked every Dependabot pull request. The crate comes in through `russh` (`ed25519-dalek`).
 
+### Fixed
+
+- **A command that fails writes its log lines to the log file before it exits (#572).** `main` exited through `std::process::exit`, which runs no destructors, so the log writer's guard was never dropped and lines still in its buffer were lost: under load the log file of a failed command could be empty. Every exit now drops the guard first. `tests/logging_surface_test.rs` failed 7 times in 80 parallel runs before and 0 in 160 after.
+
 ## [0.19.0] - 2026-11-13
 
 Headline: **every screen fits the terminal it is on.** Driving each TUI
