@@ -16,6 +16,10 @@ SemVer contract:
 
 ## [Unreleased]
 
+### Security
+
+- **`curve25519-dalek` 5.0.0 → 5.1.0 (RUSTSEC-2026-0620), in `Cargo.lock` and `fuzz/Cargo.lock`.** The AVX-512 backend could compute a wrong scalar multiplication on an attacker-chosen point. proxxx's builds do not select that backend (no `curve25519_dalek_backend` cfg, no `target-cpu=native` or `avx512ifma` target feature in `release.yml` or the cargo config), so released binaries were not exposed; the nightly `cargo audit` and `cargo deny` failed on the lockfile from 2026-12-01 and blocked every Dependabot pull request. The crate comes in through `russh` (`ed25519-dalek`).
+
 ## [0.19.0] - 2026-11-13
 
 Headline: **every screen fits the terminal it is on.** Driving each TUI
