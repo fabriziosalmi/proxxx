@@ -16,9 +16,25 @@ SemVer contract:
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-04
+
+Headline: **proxxx talks to the person using it.** `--help` loses the
+issue numbers, audit references and reviewer notes it carried, and the
+help, the errors, the prompts and the TUI labels drop the em dash; two
+tests keep it that way. The checklists in `pre-commit/` link to real
+files, and a yanked dependency is replaced. What reaches existing
+setups: the wording of help and error messages, so a script that
+matches stderr text may need its pattern updated (an error such as
+`node stopall is destructive: re-run with --yes to confirm` used a dash
+before). Exit codes, JSON output and the table format are unchanged.
+
 ### Fixed
 
 - **The checklists in `pre-commit/` link to the files they name.** 156 links were written as if the files sat at the repository root and returned 404 on GitHub; they are relative to the file now, and one points at `src/api/types/`, which used to be `src/api/types.rs`. `backup-jobs --raw` no longer leaks a copy of each key (the `Box::leak` was not needed). Unit tests and the comments of the live scripts use RFC 5737 documentation addresses instead of the lab's and the home network's, and `tests/live/remote_run.sh` needs `PROXXX_LIVE_HYPERVISOR` (environment or `tests/live/env.local`) instead of defaulting to a real host. Found by l0-git's markdown_lint, dead_placeholders and network_scan gates.
+
+### Tests and tooling
+
+- **The state and reconcile live suites match the new `name: applied` lines (#580).** They grepped for the em dash form that this release removes; the pre-tag battery caught it (state mappings 5/2, HA rules 4/3, reconcile 3/3) before the release, and passes again.
 
 ### Dependencies
 
