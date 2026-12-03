@@ -63,7 +63,7 @@ use crate::api::{ProxmoxGateway, PxClient};
 use crate::cli::common::poll_task_until_done;
 
 /// One cloud-image entry in the bundled registry. All `'static`
-/// — the registry is a compile-time constant.
+/// : the registry is a compile-time constant.
 #[derive(Debug, Clone, Serialize)]
 pub struct CloudImg {
     /// Stable kebab-case identifier the operator types. Embeds
@@ -75,13 +75,13 @@ pub struct CloudImg {
     /// Official upstream download URL (HTTPS).
     pub url: &'static str,
     /// Checksum of the upstream file (lowercase hex). 64 chars for
-    /// `sha256`, 128 for `sha512` — see `checksum_algorithm`. PVE's
+    /// `sha256`, 128 for `sha512`: see `checksum_algorithm`. PVE's
     /// `download-url` verifies this server-side and rejects the
     /// download on mismatch.
     pub checksum: &'static str,
-    /// Checksum algorithm: `"sha256"` or `"sha512"`. Distros differ —
+    /// Checksum algorithm: `"sha256"` or `"sha512"`. Distros differ.
     /// Ubuntu/Fedora publish SHA-256 sidecars, Debian/Alpine publish
-    /// SHA-512 — so the algorithm is pinned per entry and forwarded to
+    /// SHA-512: so the algorithm is pinned per entry and forwarded to
     /// PVE's `download-url` `checksum-algorithm` parameter.
     pub checksum_algorithm: &'static str,
     /// Human-readable size estimate.
@@ -89,24 +89,24 @@ pub struct CloudImg {
     /// Filename to write into the storage. Conventionally
     /// `<distro>-<version>-<arch>.<ext>`.
     pub filename: &'static str,
-    /// PVE storage `content` type — `"iso"` or `"import"`. The choice
+    /// PVE storage `content` type: `"iso"` or `"import"`. The choice
     /// is forced by PVE's per-content filename-extension validation:
     /// `iso` accepts `.iso`/`.img` only, `import` accepts
     /// `.qcow2`/`.raw`/`.vmdk`/`.vhdx` only. So a `.img` cloud image
     /// (Ubuntu) deposits as `iso`; a `.qcow2` (Debian/Alpine/Fedora)
-    /// MUST deposit as `import` — PVE 8.2+ — or `download-url` rejects
+    /// MUST deposit as `import` (PVE 8.2+) or `download-url` rejects
     /// it with "wrong file extension". The operator then imports the
     /// disk with `qm importdisk` / `qm set --scsi0 …,import-from=…`.
     pub content: &'static str,
 }
 
-/// The bundled registry. Append-only — never remove or mutate an
+/// The bundled registry. Append-only: never remove or mutate an
 /// entry once shipped, because operators may rely on the id being
 /// stable. Bump versions by adding new entries with new ids.
 ///
 /// All URLs + checksums verified against the official upstream at
 /// registry-edit time (2026-05-21). URLs point at **dated, immutable**
-/// build directories — never `current`/`latest` symlinks — so the
+/// build directories (never `current`/`latest` symlinks) so the
 /// pinned checksum stays valid. When a distro ships a new point
 /// release, bump the entry (new dated URL + fresh checksum from the
 /// official SHA256SUMS / SHA512SUMS); a stale entry keeps working until
@@ -172,7 +172,7 @@ pub const REGISTRY: &[CloudImg] = &[
 ];
 
 /// Look up an entry by id. Case-sensitive (ids are already
-/// kebab-case) — typos surface clearly.
+/// kebab-case): typos surface clearly.
 #[must_use]
 pub fn by_id(id: &str) -> Option<&'static CloudImg> {
     REGISTRY.iter().find(|e| e.id == id)
@@ -186,7 +186,7 @@ fn sanitize_template_name(id: &str) -> String {
 
 /// PVE volid of a downloaded registry image on `storage`. `.qcow2`
 /// images land under `import/` (content=import, PVE 8.2+), `.img`
-/// under `iso/` (content=iso) — keyed off the entry's `content`.
+/// under `iso/` (content=iso): keyed off the entry's `content`.
 fn source_volid(storage: &str, entry: &CloudImg) -> String {
     let dir = if entry.content == "import" {
         "import"
@@ -214,7 +214,7 @@ struct CreateSpec {
 /// Build the `POST /nodes/{node}/qemu` body for a cloud-init template:
 /// boot disk imported from `source_volid` (PVE 8.2+ `import-from`), a
 /// cloud-init drive on `ide2`, a serial console + `serial0` VGA (cloud
-/// images expect a serial console — without it boot output is invisible
+/// images expect a serial console: without it boot output is invisible
 /// and some images hang), and the guest agent. cloud-init config
 /// (`ciuser` / `sshkeys` / `ipconfig0`) is applied when supplied.
 fn build_create_params(spec: &CreateSpec) -> Vec<(String, String)> {
@@ -252,7 +252,7 @@ fn build_create_params(spec: &CreateSpec) -> Vec<(String, String)> {
 pub enum CloudImgCommand {
     /// Print the bundled cloud-image registry (id / distro / version /
     /// arch / size / SHA-256 prefix). All entries are pinned by
-    /// SHA-256 — PVE verifies the download server-side and rejects
+    /// SHA-256: PVE verifies the download server-side and rejects
     /// on mismatch.
     List {
         /// Output format. `text` (default) for humans, `json` for
@@ -263,7 +263,7 @@ pub enum CloudImgCommand {
 
     /// Download a cloud image into a PVE storage via PVE's
     /// `download-url` (server-side SHA-256 verified). The bytes
-    /// never transit through proxxx — PVE talks directly to the
+    /// never transit through proxxx: PVE talks directly to the
     /// upstream over HTTPS.
     ///
     /// Returns the task UPID. Use `proxxx tasks --node <node>` to

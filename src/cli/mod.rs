@@ -104,7 +104,7 @@ pub enum Command {
         /// `config.toml` concurrently. Each output row gets a
         /// `profile` field. Per-profile failures (401 / unreachable)
         /// surface as `error` rows; the rest of the cluster keeps
-        /// answering. Read-only — writes still require explicit
+        /// answering. Read-only: writes still require explicit
         /// `--profile <name>`.
         #[arg(long, short = 'A')]
         all_profiles: bool,
@@ -134,7 +134,7 @@ pub enum Command {
     Stop {
         /// Guest VMID(s)
         vmids: Vec<u32>,
-        /// Force stop without graceful shutdown (PVE hard-kill — sends
+        /// Force stop without graceful shutdown (PVE hard-kill: sends
         /// SIGKILL to the qemu process, container init).
         #[arg(long)]
         force: bool,
@@ -168,9 +168,9 @@ pub enum Command {
         policy: String,
     },
     /// Suspend a running guest (freeze vCPUs to RAM). Pair with `resume`.
-    /// QEMU + LXC. Non-destructive — the guest holds memory until you
-    /// resume. To checkpoint to disk instead, use the QEMU monitor
-    /// directly (out of MVP scope).
+    /// QEMU and LXC. Not destructive: the guest keeps its memory until
+    /// you resume it. proxxx does not checkpoint to disk; use the QEMU
+    /// monitor for that.
     Suspend {
         /// Guest VMID(s)
         vmids: Vec<u32>,
@@ -180,7 +180,7 @@ pub enum Command {
         #[arg(long, default_value = "full")]
         policy: String,
     },
-    /// Resume a suspended guest — inverse of `suspend`.
+    /// Resume a suspended guest: inverse of `suspend`.
     Resume {
         /// Guest VMID(s)
         vmids: Vec<u32>,
@@ -209,7 +209,7 @@ pub enum Command {
     /// Migrate a guest to another node. proxxx auto-detects the
     /// right PVE semantics: `online=1` for running QEMU (live RAM
     /// transfer); `restart=1` for running LXC (PVE has no live
-    /// container migration — it shuts down on source, copies, and
+    /// container migration: it shuts down on source, copies, and
     /// restarts on target). Stopped guests get plain offline
     /// migration. Requires `--yes`.
     Migrate {
@@ -221,7 +221,7 @@ pub enum Command {
         yes: bool,
         /// Required when any of the guest's disks live on a
         /// node-local storage (e.g. `local-lvm`). PVE will copy the
-        /// disk content to the target over the migration network —
+        /// disk content to the target over the migration network.
         /// expensive on multi-GB volumes. Without this flag, PVE
         /// refuses to migrate a guest with local disks.
         #[arg(long)]
@@ -237,7 +237,7 @@ pub enum Command {
         wait: bool,
         /// Stream per-disk transfer progress + RAM events live as
         /// PVE writes them to the migration task log. Implies `--wait`
-        /// — streaming makes no sense without blocking on completion.
+        /// : streaming makes no sense without blocking on completion.
         ///
         /// Rendering picks itself based on `--format`:
         ///   * default / `--format table` → in-place ANSI progress bars
@@ -253,7 +253,7 @@ pub enum Command {
         stream: bool,
     },
     /// Run a command inside a guest via the QEMU Guest Agent.
-    /// **QEMU only** — PVE 9 does not expose a REST exec endpoint for
+    /// **QEMU only**: PVE 9 does not expose a REST exec endpoint for
     /// LXC; for containers use `proxxx serial <vmid>` (interactive)
     /// or shell out via SSH. The agent must be installed and
     /// running inside the QEMU guest.
@@ -273,7 +273,7 @@ pub enum Command {
     },
     /// List recent cluster-wide tasks, most recent first. Pass
     /// `--node X` to filter to a single node (uses the per-node
-    /// task endpoint instead of the cluster-wide aggregator —
+    /// task endpoint instead of the cluster-wide aggregator.
     /// faster + more detailed when one node is misbehaving).
     Tasks {
         /// Cap the number of tasks returned (default 50).
@@ -300,13 +300,13 @@ pub enum Command {
         #[command(subcommand)]
         action: logs::LogsCommand,
     },
-    /// Bundled error knowledge base — look up any typed error proxxx
+    /// Bundled error knowledge base: look up any typed error proxxx
     /// can emit and get cause / fixes / diagnostic commands /
     /// references. Ships with the binary; no network needed.
     /// Run `proxxx explain` (no args) for the catalog.
     Explain(explain::ExplainArgs),
 
-    /// Incident-response primitives — cluster-wide write kill-switch.
+    /// Incident-response primitives: cluster-wide write kill-switch.
     /// `freeze` halts every mutation entry point; `thaw` lifts it;
     /// `status` reports current state. Reads keep working.
     Incident {
@@ -314,14 +314,14 @@ pub enum Command {
         action: incident::IncidentCommand,
     },
 
-    /// Structured cluster digest — one command, four formats. The
+    /// Structured cluster digest: one command, four formats. The
     /// `--output llm-context` variant is designed to paste at the
     /// top of an LLM chat: token-compact, prose+key:value mix, no
     /// markdown tables. Secrets are NEVER emitted regardless of
     /// flag.
     Describe(describe::DescribeArgs),
 
-    /// Cloud-image provisioner — bundled SHA-256-pinned registry of
+    /// Cloud-image provisioner: bundled SHA-256-pinned registry of
     /// cloud images, downloaded via PVE's `download-url` (server-side
     /// verified). Named `cloud-img` rather than `template` because
     /// the existing `proxxx template <vmid>` already covers marking a
@@ -331,17 +331,17 @@ pub enum Command {
         action: cloudimg::CloudImgCommand,
     },
 
-    /// Native scheduler for recurring proxxx operations. Each
-    /// scheduled run flows through proxxx's existing dispatch path —
-    /// audit log, pre-flight, HITL gate all apply. v1 uses
-    /// interval-based scheduling (`--every 1d`); cron-syntax is
-    /// tracked as a follow-up.
+    /// Native scheduler for recurring proxxx operations. Each scheduled
+    /// run goes through the same path as the command typed by hand: the
+    /// audit log, the pre-flight and the HITL gate all apply. Runs are
+    /// scheduled by interval (`--every 1d`); cron syntax is not
+    /// supported.
     Schedule {
         #[command(subcommand)]
         action: schedule::ScheduleCommand,
     },
 
-    /// Unified background-task daemon — runs the alerts watcher,
+    /// Unified background-task daemon: runs the alerts watcher,
     /// HITL Telegram listener, and schedule run-due tick under one
     /// process with a single SIGTERM handler. Each component can
     /// be opted out individually.
@@ -356,8 +356,8 @@ pub enum Command {
     /// info+warn only, 1 on any block.
     UpgradeCheck(upgrade_check::UpgradeCheckArgs),
 
-    /// Per-pool / per-node / per-tag resource accounting. Current
-    /// state only — time-window aggregation deferred to a follow-up.
+    /// Per-pool / per-node / per-tag resource accounting. Reports the
+    /// current state; `--timeframe` adds usage over a time window.
     Accounting(accounting::AccountingReportArgs),
 
     /// Per-node API latency probe. Colored table by RTT bucket
@@ -369,17 +369,17 @@ pub enum Command {
     /// not be checked.
     Anomaly(anomaly::AnomalyArgs),
 
-    /// Cross-cluster backup verification — metadata-level probe of
+    /// Cross-cluster backup verification: metadata-level probe of
     /// each guest's most-recent backup. Exit 1 on any missing or
     /// corrupt manifest.
     BackupVerify(backup_verify::VerifyArgs),
 
-    /// Unified VM image import — `qemu-img convert` wrapper for
+    /// Unified VM image import: `qemu-img convert` wrapper for
     /// raw/qcow2/vmdk/vdi/vhdx/vhd → qcow2. Use `--dry-run` for
     /// inspect-only.
     Import(import_vm::ImportArgs),
 
-    /// GPU / PCI passthrough inspection — IOMMU state, vfio
+    /// GPU / PCI passthrough inspection: IOMMU state, vfio
     /// readiness, lspci device map. Requires SSH configured.
     GpuInspect(gpu_passthrough::GpuInspectArgs),
 
@@ -401,16 +401,16 @@ pub enum Command {
     /// `{has_feature, nodes}`; for a QEMU VM, `nodes` lists the cluster
     /// nodes where the feature is available (PVE omits it for LXC).
     Feature {
-        /// Guest VMID — auto-resolves to its node and guest type.
+        /// Guest VMID: auto-resolves to its node and guest type.
         vmid: u32,
-        /// Feature to check. PVE 9 accepts only these three (measured:
-        /// `migrate` and `replicate` are refused, audit #385).
+        /// Feature to check. PVE 9 accepts only these three; it refuses
+        /// `migrate` and `replicate`.
         #[arg(long, value_enum)]
         feature: GuestFeature,
     },
     /// LXC template catalog (≈ `pveam`). `list` = available templates;
     /// `download` = pull one to a node's storage. Distinct from
-    /// `proxxx storage` (content management) — this is the curated
+    /// `proxxx storage` (content management): this is the curated
     /// PVE upstream catalog.
     Aplinfo {
         #[command(subcommand)]
@@ -426,7 +426,7 @@ pub enum Command {
     },
     /// External metrics exporters (`InfluxDB` / Graphite). Cluster-wide
     /// CRUD on `/cluster/metrics/server`. Distinct from `proxxx metrics`
-    /// which READS guest/node/storage RRD samples — this command
+    /// which READS guest/node/storage RRD samples: this command
     /// configures the EXPORTERS that ship those samples elsewhere.
     MetricServers {
         #[command(subcommand)]
@@ -434,7 +434,7 @@ pub enum Command {
     },
     /// Trigger a vzdump backup of one or more guests to a target storage.
     /// All VMIDs must live on the same node (PVE limitation). Returns
-    /// the task UPID — track via `proxxx tasks`.
+    /// the task UPID: track via `proxxx tasks`.
     Backup {
         /// Guest VMID(s) to back up. Must all be on the same node.
         vmids: Vec<u32>,
@@ -451,11 +451,11 @@ pub enum Command {
         /// Block until the backup task completes. Without this, returns
         /// the UPID immediately and the caller must poll. With it,
         /// proxxx polls `/tasks/{upid}/status` and exits 0/1 based on
-        /// task exitstatus — pipeline-friendly.
+        /// task exitstatus: pipeline-friendly.
         #[arg(long)]
         wait: bool,
     },
-    /// Convert a stopped guest into a template. **Irreversible** —
+    /// Convert a stopped guest into a template. **Irreversible**.
     /// PVE has no un-template endpoint. Templates cannot be started
     /// (PVE rejects); they exist only as a source for `proxxx clone`.
     /// QEMU and LXC both supported; guest must be stopped.
@@ -487,7 +487,7 @@ pub enum Command {
         #[arg(long)]
         storage: Option<String>,
         /// Full clone (independent copy). Linked clone otherwise.
-        /// LXC ignores this — clones are always full for containers.
+        /// LXC ignores this: clones are always full for containers.
         #[arg(long)]
         full: bool,
         /// Clone from a specific snapshot rather than running state.
@@ -542,7 +542,6 @@ pub enum Command {
     /// Replay the cluster state at a given timestamp
     Replay { timestamp: u64 },
     /// Cluster-wide fuzzy search across nodes, guests, and storage.
-    /// Bug #4: was missing — caller would get clap "unknown subcommand".
     Search {
         /// Query string. Matches name, vmid, tags, status.
         query: String,
@@ -560,7 +559,7 @@ pub enum Command {
         #[command(subcommand)]
         action: patch::PatchCommand,
     },
-    /// Live disk operations (move between storage / grow). Destructive —
+    /// Live disk operations (move between storage / grow). Destructive.
     /// requires `--yes`. Always routes through Proxmox API directly
     /// (CLI does not enqueue; the queue is a TUI concept).
     Disk {
@@ -617,13 +616,13 @@ pub enum Command {
     },
     /// Mint a one-shot VNC ticket for a guest (POST /vncproxy). Prints
     /// connection details (port, ticket, cert) as JSON. proxxx does
-    /// NOT embed a VNC client — pipe to a noVNC URL builder, hand off
+    /// NOT embed a VNC client: pipe to a noVNC URL builder, hand off
     /// to remote-viewer, or use `proxxx novnc` for the browser path.
     /// QEMU + LXC supported. Pass `--ws-url` to also emit the
     /// WebSocket-upgrade URL for hand-off to a noVNC client.
     Vnc {
         vmid: u32,
-        /// Owning node — skip auto-discovery.
+        /// Owning node: skip auto-discovery.
         #[arg(long)]
         node: Option<String>,
         /// Also emit the `wss://…/vncwebsocket?port=…&vncticket=…` URL.
@@ -638,7 +637,7 @@ pub enum Command {
         #[command(subcommand)]
         action: storage::BackupJobsCommand,
     },
-    /// Cluster firewall CRUD — aliases, security groups, ipsets, and
+    /// Cluster firewall CRUD: aliases, security groups, ipsets, and
     /// the global on/off + default policy. Read-only `proxxx firewall`
     /// covers rule listing across all three scopes; this command closes
     /// the CRUD half for the cluster-scope primitives.
@@ -646,17 +645,17 @@ pub enum Command {
         #[command(subcommand)]
         action: firewall::FirewallClusterCommand,
     },
-    /// Per-guest firewall CRUD — aliases + per-guest options (enable,
+    /// Per-guest firewall CRUD: aliases + per-guest options (enable,
     /// MAC filter, IP filter, DHCP/NDP auto-allow). VMID is auto-resolved
     /// to its node and guest type via the same scan `proxxx firewall
     /// --scope guest` uses.
     FirewallGuest {
-        /// Guest VMID — node + guest type discovered automatically.
+        /// Guest VMID: node + guest type discovered automatically.
         vmid: u32,
         #[command(subcommand)]
         action: firewall::FirewallGuestCommand,
     },
-    /// Cluster hardware mapping — stable logical names for PCI / USB
+    /// Cluster hardware mapping: stable logical names for PCI / USB
     /// passthrough devices. Lets a guest keep its passthrough binding
     /// across migrations between hosts where the device sits at a
     /// different bus address.
@@ -664,7 +663,7 @@ pub enum Command {
         #[command(subcommand)]
         action: firewall::ClusterMappingCommand,
     },
-    /// QEMU Guest Agent file ops + network introspection. QEMU-only —
+    /// QEMU Guest Agent file ops + network introspection. QEMU-only.
     /// LXC has no QGA. Bails clearly if pointed at an LXC. Common uses:
     /// peek at /etc/hostname inside a guest, drop a marker file, ask
     /// the guest "what IPs do you actually have."
@@ -674,7 +673,7 @@ pub enum Command {
         #[command(subcommand)]
         action: vm::QgaCommand,
     },
-    /// Node system layer — DNS resolvers, /etc/hosts, NTP, journal,
+    /// Node system layer: DNS resolvers, /etc/hosts, NTP, journal,
     /// syslog, subscription, certificates, support report, wake-on-LAN.
     /// One command per node, sub-commands per resource.
     NodeSystem {
@@ -689,14 +688,14 @@ pub enum Command {
         #[command(subcommand)]
         action: cluster::PoolCommand,
     },
-    /// Single-shot cluster-wide resource list — nodes, guests, storages,
-    /// sdn objects, pools, networks — flattened. PVE web-UI's main
-    /// dashboard query. Use `--kind` to keep one kind; omit for everything.
+    /// Single-shot cluster-wide resource list (nodes, guests, storages,
+    /// SDN objects, pools, networks), flattened. The query behind the PVE
+    /// web UI's main dashboard. Use `--kind` to keep one kind; omit for everything.
     ClusterResources {
         #[arg(long, value_enum)]
         kind: Option<cluster::ResourceKind>,
     },
-    /// `GET /version` — PVE API version + git rev. Use for compat
+    /// `GET /version`: PVE API version + git rev. Use for compat
     /// gating before invoking PVE-version-dependent endpoints.
     /// (Distinct from `proxxx version` which reports proxxx's own
     /// binary version.)
@@ -708,21 +707,21 @@ pub enum Command {
         #[command(subcommand)]
         action: cluster::ClusterConfigCommand,
     },
-    /// Cluster event log — login/lockout, task lifecycle, quorum
+    /// Cluster event log: login/lockout, task lifecycle, quorum
     /// changes. Newest entries first.
     ClusterLog {
         /// Cap on returned entries (PVE default ≈ 50, max ≈ 500).
         #[arg(long)]
         max: Option<u32>,
     },
-    /// PVE 8+ native notification system — endpoints (delivery), matchers
+    /// PVE 8+ native notification system: endpoints (delivery), matchers
     /// (routing rules), and targets (read-only valid-name list). Distinct
     /// from `proxxx alerts` which is the proxxx-side rule engine.
     Notifications {
         #[command(subcommand)]
         action: monitoring::NotificationsCommand,
     },
-    /// Cluster-wide storage definitions CRUD — add/update/delete the
+    /// Cluster-wide storage definitions CRUD: add/update/delete the
     /// storages PVE knows about (NFS, PBS, ZFS pool, dir, ...).
     /// Distinct from `proxxx storage` which manages CONTENT inside a
     /// storage (upload/delete files, ISOs, backups).
@@ -730,7 +729,7 @@ pub enum Command {
         #[command(subcommand)]
         action: storage::StorageDefsCommand,
     },
-    /// ACME (Let's Encrypt et al) cluster-wide config — accounts +
+    /// ACME (Let's Encrypt et al) cluster-wide config: accounts +
     /// challenge plugins + read-only `ToS` / directories / schema.
     /// Pairs with `proxxx node-system <node> cert acme-order` which
     /// triggers the actual cert order using these account/plugin configs.
@@ -738,7 +737,7 @@ pub enum Command {
         #[command(subcommand)]
         action: storage::AcmeCommand,
     },
-    /// Corosync cluster bootstrap — node membership, join info,
+    /// Corosync cluster bootstrap: node membership, join info,
     /// quorum-device, totem transport. Rare day-to-day but
     /// high-stakes (botched qdevice or node add can lose quorum and
     /// freeze HA).
@@ -774,13 +773,13 @@ pub enum Command {
         /// Useful for piping to a different launcher.
         #[arg(long)]
         write_vv: Option<std::path::PathBuf>,
-        /// Don't auto-launch — print the `.vv` path and exit.
+        /// Don't auto-launch: print the `.vv` path and exit.
         #[arg(long)]
         no_launch: bool,
     },
     /// Open the noVNC console in the system browser. The user must
     /// already be logged into the Proxmox web UI (we do NOT inject
-    /// auth tickets into the URL — that pattern leaks tokens via
+    /// auth tickets into the URL: that pattern leaks tokens via
     /// browser history). QEMU + LXC supported.
     Novnc {
         vmid: u32,
@@ -789,7 +788,7 @@ pub enum Command {
         /// Guest type. Auto-detected from cluster if omitted.
         #[arg(long, value_enum)]
         kind: Option<console::SerialKind>,
-        /// Don't auto-launch — print the URL and exit.
+        /// Don't auto-launch: print the URL and exit.
         #[arg(long)]
         no_launch: bool,
     },
@@ -815,11 +814,11 @@ pub enum Command {
         record: Option<String>,
     },
 
-    /// Console session recording — replay an asciinema cast v2
+    /// Console session recording: replay an asciinema cast v2
     /// file produced by `proxxx serial --record …`. Renders the
     /// recorded output with original timing; input events are
     /// skipped (only the operator's view is played back, not their
-    /// keystrokes — same as `asciinema play`).
+    /// keystrokes: same as `asciinema play`).
     PlayCast {
         /// Path to a `.cast` file.
         path: std::path::PathBuf,
@@ -829,13 +828,13 @@ pub enum Command {
         #[arg(long, default_value_t = 1.0)]
         speed: f64,
     },
-    /// Open an interactive SSH session into a guest (NOT into the PVE
-    /// node — for that, just `ssh root@<node>` directly). Per-guest
+    /// Open an interactive SSH session into a guest, not into the PVE
+    /// node (for a node, use `ssh root@<node>`). Per-guest
     /// connection details (host/IP, optional user/port/key override)
     /// are read from `[ssh.guests."<vmid>"]` in your config.toml.
     /// Spawns the system `ssh` so the operator's existing keys, agent,
     /// and `known_hosts` apply transparently. Press Ctrl+D or type `exit`
-    /// to leave the session — return value is the remote shell's exit
+    /// to leave the session: return value is the remote shell's exit
     /// code (or `ssh`'s, if connection failed).
     Ssh {
         /// Guest VMID. Must have a `[ssh.guests."<vmid>"]` block in
@@ -848,7 +847,7 @@ pub enum Command {
         #[arg(long)]
         cmd: Option<String>,
     },
-    /// Effective permissions for a user — shells out to `pveum user
+    /// Effective permissions for a user: shells out to `pveum user
     /// permissions` on a Proxmox node via SSH layer (SSH). Per the
     /// architectural review, we don't reimplement the algorithm; the
     /// Perl code on the node is the authority.
@@ -858,7 +857,7 @@ pub enum Command {
         /// Optional path filter (e.g. `/vms/100`).
         #[arg(long)]
         path: Option<String>,
-        /// Which Proxmox node to run `pveum` on (any one will do —
+        /// Which Proxmox node to run `pveum` on (any one will do.
         /// they all share cluster ACL state).
         #[arg(long)]
         node: String,
@@ -873,7 +872,7 @@ pub enum Command {
     },
     /// Print build + capability metadata as JSON. The README links here
     /// instead of hardcoding test counts / subcommand counts / audit
-    /// ignores — single source of truth, drift-proof. Use
+    /// ignores: single source of truth, drift-proof. Use
     /// `proxxx version --json | jq` in scripts that need to assert
     /// "this binary has feature X" or "this binary's tests pass count
     /// is at least N".
@@ -891,13 +890,13 @@ pub enum Command {
     /// `~/Library/Application Support/dev.proxxx.proxxx/config.toml`
     /// on macOS). Two flavours:
     ///
-    ///   • `--interactive` — 5-step wizard prompting for URL, TLS,
+    ///   • `--interactive`: 5-step wizard prompting for URL, TLS,
     ///     auth, optional SSH (with `~/.ssh/` key auto-discovery
     ///     and per-guest overrides), optional Telegram. Each input
-    ///     is probed live before write — wrong field caught at the
+    ///     is probed live before write: wrong field caught at the
     ///     prompt, never lands in the TOML. Recommended for first-
     ///     time installs.
-    ///   • Default (no flag) — write a commented starter template
+    ///   • Default (no flag): write a commented starter template
     ///     for hand-editing. Fill in `url`, `user`, `token_id`,
     ///     `token_secret`, then `proxxx ls nodes` to validate.
     ///
@@ -932,7 +931,7 @@ pub enum Command {
         /// Shell to generate completions for
         shell: clap_complete::Shell,
     },
-    /// Read-only fleet view — a full-screen TUI that aggregates nodes,
+    /// Read-only fleet view: a full-screen TUI that aggregates nodes,
     /// guests, and storage across EVERY configured `[profiles.NAME]`
     /// (clusters and standalone hosts, mixed) into one screen. Strictly
     /// read-only: no mutation path is reachable. Ignores `--profile`
@@ -944,14 +943,15 @@ pub enum Command {
     /// a status table and exits 0 if all critical checks pass, 1 if
     /// any critical check fails.
     Doctor,
-    /// Audit log management — view, export, and cryptographically verify
+    /// Audit log management: view, export, and cryptographically verify
     /// the append-only mutation log.
     Audit {
         #[command(subcommand)]
         action: AuditAction,
     },
-    /// Cluster state export + reconcile — the path toward declaratively
-    /// versioned Proxmox clusters tracked in epic #74.
+    /// Cluster state as a file: export it, compare it with the live
+    /// cluster and apply it, so a cluster's configuration can be
+    /// versioned in git.
     ///
     /// v1 ships `state export` for the `pools` resource only. Future
     /// PRs add `state diff` / `state apply` plus the acl, storage,
@@ -978,7 +978,7 @@ pub enum Command {
         action: vm::VmCommand,
     },
     /// LXC container hardware/options management. Smaller surface
-    /// than QEMU — no cloud-init, no VGA, etc. Same typed-vs-raw
+    /// than QEMU: no cloud-init, no VGA, etc. Same typed-vs-raw
     /// split as `proxxx vm`.
     Ct {
         #[command(subcommand)]
@@ -987,14 +987,14 @@ pub enum Command {
     /// Firewall management. PVE has three rule scopes (datacenter,
     /// node, guest); pick one. Read inspection plus full CRUD for
     /// aliases, IP sets, and security groups (cluster + guest scope).
-    /// Individual allow/deny rule add/remove is not yet implemented —
+    /// Individual allow/deny rule add/remove is not yet implemented.
     /// edit those via the PVE web UI or `pvesh` for now.
     Firewall {
         #[command(subcommand)]
         scope: firewall::FirewallScope,
     },
-    /// Network interfaces on a node — physical NICs, bridges, bonds,
-    /// VLANs — with up/down state and address config. Read-only.
+    /// Network interfaces on a node (physical NICs, bridges, bonds,
+    /// VLANs), with up/down state and address config. Read-only.
     Network {
         /// Node name to inspect
         node: String,
@@ -1033,7 +1033,7 @@ pub enum McpCommand {
         token: Option<String>,
         /// Read the bearer token from a file; trailing whitespace is
         /// trimmed. Takes precedence over --token and `PROXXX_MCP_TOKEN`,
-        /// which in turn win over `mcp_token` in config (#384).
+        /// which in turn win over `mcp_token` in config.
         #[arg(long, value_name = "PATH")]
         token_file: Option<std::path::PathBuf>,
         /// DANGEROUS: allow binding to a non-loopback address WITHOUT auth.
@@ -1640,7 +1640,7 @@ pub const fn honour_global_json(
     }
 }
 
-/// Execute a CLI command — returns JSON-serializable result and exit code.
+/// Execute a CLI command: returns JSON-serializable result and exit code.
 #[allow(clippy::too_many_lines)] // audit #272: wide, flat dispatch — see Cargo.toml
 pub async fn execute(
     cmd: Command,

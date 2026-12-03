@@ -76,7 +76,7 @@ pub struct ImportArgs {
     #[arg(long)]
     pub output: Option<PathBuf>,
 
-    /// Inspect-only — print the planned conversion command + paths
+    /// Inspect-only: print the planned conversion command + paths
     /// without invoking `qemu-img`.
     #[arg(long)]
     pub dry_run: bool,
@@ -97,7 +97,7 @@ pub struct ImportReport {
 }
 
 /// Detect the source format from the file extension. Falls back
-/// to `raw` for unknown extensions — `qemu-img info` would be
+/// to `raw` for unknown extensions: `qemu-img info` would be
 /// more accurate but requires invoking the tool; v1 uses the
 /// extension heuristic and the caller can override with
 /// `--source-format` when needed.

@@ -9,7 +9,7 @@ use crate::cli::common::{
     classify_pending, find_guest, parse_kv_pairs, require_non_empty_params, wait_and_classify,
 };
 
-/// LXC `ct` subcommand tree. Smaller than VM — no cloud-init.
+/// LXC `ct` subcommand tree. Smaller than VM: no cloud-init.
 #[derive(Debug, Subcommand)]
 pub enum CtCommand {
     /// Update container hardware/options.
@@ -43,7 +43,7 @@ pub enum CtCommand {
     },
     /// Container network interfaces (PVE shells to `lxc-info` /
     /// `ip addr` in the container's netns). LXC equivalent of QEMU's
-    /// QGA `network-get-interfaces` — works without an agent in
+    /// QGA `network-get-interfaces`: works without an agent in
     /// the container.
     Interfaces { vmid: u32 },
     /// Create a new LXC container from an OS template. Returns the UPID.
@@ -66,7 +66,7 @@ pub enum CtCommand {
         /// CPU cores
         #[arg(long, default_value_t = 1)]
         cores: u32,
-        /// Root filesystem spec — `storage:sizeG`
+        /// Root filesystem spec: `storage:sizeG`
         #[arg(long, default_value = "local-lvm:8")]
         rootfs: String,
         /// Network bridge

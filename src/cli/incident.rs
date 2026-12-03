@@ -13,17 +13,17 @@ use crate::incident;
 
 #[derive(Debug, Subcommand)]
 pub enum IncidentCommand {
-    /// Freeze writes — every mutation entry point refuses until you
+    /// Freeze writes: every mutation entry point refuses until you
     /// `thaw` (or the TTL expires).
     ///
     /// Scope: without `--profile` this is the global (fleet-wide)
-    /// kill-switch — it blocks mutations to *every* profile. With
+    /// kill-switch, which blocks mutations to *every* profile. With
     /// `--profile <name>` only that cluster is frozen; the rest stay
     /// writable. A client is refused if the global lock OR its own
     /// profile's lock is active.
     ///
     /// Reads keep working: investigators need observation. The lock
-    /// is local to this machine — for multi-operator coordination
+    /// is local to this machine; for multi-operator coordination
     /// during an incident, distribute the lock file via your usual
     /// secret-sync (Ansible, Salt, manual `scp`).
     ///
@@ -40,7 +40,7 @@ pub enum IncidentCommand {
         /// Auto-thaw after this duration. Accepts `30s`, `5m`, `2h`,
         /// `1d`. Omit for "until explicitly thawed". A forgotten
         /// freeze with no TTL is the operational nightmare we're
-        /// trying to avoid — pass a TTL when in doubt.
+        /// trying to avoid: pass a TTL when in doubt.
         #[arg(long)]
         ttl: Option<String>,
 
@@ -50,7 +50,7 @@ pub enum IncidentCommand {
         profile: Option<String>,
     },
 
-    /// Lift the freeze. Idempotent — thawing when nothing is frozen
+    /// Lift the freeze. Idempotent: thawing when nothing is frozen
     /// is a no-op (returns `null`).
     Thaw {
         /// Free-form text recording why the freeze is being lifted.
@@ -64,8 +64,8 @@ pub enum IncidentCommand {
         profile: Option<String>,
     },
 
-    /// Report the current freeze status — the global freeze plus any
-    /// per-profile freezes, each with metadata. Exits 0 either way —
+    /// Report the current freeze status: the global freeze plus any
+    /// per-profile freezes, each with metadata. Exits 0 either way.
     /// use `--format json` and match on `active` for scripting.
     Status,
 }
@@ -114,7 +114,7 @@ pub fn execute_incident(action: IncidentCommand) -> Result<(Value, i32)> {
 }
 
 /// Append an audit-log entry for a freeze / thaw event. Failures
-/// are downgraded to a warning — we don't want auditing to be the
+/// are downgraded to a warning: we don't want auditing to be the
 /// reason an incident-response command fails.
 fn audit_event(action: &str, reason: &str, state: &incident::FreezeState) {
     let params = serde_json::to_string(&serde_json::json!({
@@ -149,7 +149,7 @@ fn audit_thaw(reason: &str, profile: Option<&str>, prior: Option<&incident::Free
 
 /// Fallback operator label when no prior freeze state names one.
 ///
-/// #256 — delegates to the same uid-anchored identity the freeze writer
+/// #256: delegates to the same uid-anchored identity the freeze writer
 /// uses, rather than reading `$USER` (which the caller controls) a
 /// second time with different formatting.
 fn default_operator() -> String {

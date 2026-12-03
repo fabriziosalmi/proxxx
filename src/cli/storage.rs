@@ -83,7 +83,7 @@ pub enum BackupJobsCommand {
         /// `always` | `failure` (default).
         #[arg(long)]
         mailnotification: Option<String>,
-        /// Retention DSL — e.g. `keep-last=3,keep-daily=7`.
+        /// Retention DSL: e.g. `keep-last=3,keep-daily=7`.
         #[arg(long)]
         prune_backups: Option<String>,
         /// Free-form comment shown in the web UI.
@@ -92,7 +92,7 @@ pub enum BackupJobsCommand {
         /// Restrict to one node (default: cluster-wide).
         #[arg(long)]
         node: Option<String>,
-        /// Raw param escape hatch — repeatable `KEY=VAL`, forwarded
+        /// Raw param escape hatch: repeatable `KEY=VAL`, forwarded
         /// to PVE verbatim. Example: `--raw exclude-path=/tmp/.*`.
         #[arg(long)]
         raw: Vec<String>,
@@ -115,7 +115,7 @@ pub enum BackupJobsCommand {
         raw: Vec<String>,
     },
     /// Delete a scheduled job. Does NOT delete already-taken backup
-    /// archives — only the future-runs schedule.
+    /// archives: only the future-runs schedule.
     Delete {
         id: String,
         /// Required for non-interactive confirmation.
@@ -123,10 +123,10 @@ pub enum BackupJobsCommand {
         yes: bool,
     },
     /// Cluster-wide backup volume runtime info. PVE quirk: only the
-    /// LITERAL `root@pam` user can call this — token auth gets 403
+    /// LITERAL `root@pam` user can call this; token auth gets 403
     /// regardless of ACL ("user != root@pam" in the source).
     Info,
-    /// Extract one guest's config from a backup archive — peek at
+    /// Extract one guest's config from a backup archive: peek at
     /// what the VM looked like when the backup was taken, without
     /// restoring. Returns plain text.
     ExtractConfig {
@@ -239,14 +239,14 @@ pub enum AcmeCommand {
     /// ACME challenge plugins (DNS-01, or `standalone` HTTP-01).
     Plugin(AcmePluginCommand),
     /// Fetch the Terms-of-Service URL for the chosen ACME directory
-    /// (defaults to PVE's default — usually Let's Encrypt prod).
+    /// (defaults to PVE's default: usually Let's Encrypt prod).
     Tos {
         #[arg(long)]
         directory: Option<String>,
     },
     /// List ACME-compatible CAs PVE knows about.
     Directories,
-    /// Dump the DNS-01 plugin schema list (raw JSON — wizard fodder).
+    /// Dump the DNS-01 plugin schema list (raw JSON: wizard fodder).
     ChallengeSchema,
 }
 
@@ -256,7 +256,7 @@ pub enum AcmeAccountCommand {
     List,
     /// Show one ACME account.
     Show { name: String },
-    /// Register a new account with the ACME CA. Returns a UPID — the
+    /// Register a new account with the ACME CA. Returns a UPID: the
     /// call is async (CA round-trip).
     Create {
         #[arg(long)]
@@ -264,7 +264,7 @@ pub enum AcmeAccountCommand {
         /// Contact email(s), CSV (`mailto:` prefix optional).
         #[arg(long)]
         contact: String,
-        /// `ToS` URL to confirm acceptance — get it via `proxxx acme tos`.
+        /// `ToS` URL to confirm acceptance: get it via `proxxx acme tos`.
         #[arg(long)]
         tos_url: Option<String>,
         /// ACME directory URL (defaults to LE prod).
@@ -352,7 +352,7 @@ pub enum AplinfoCommand {
         #[arg(long)]
         node: String,
     },
-    /// Download a template to a node's storage. Returns a UPID — long
+    /// Download a template to a node's storage. Returns a UPID: long
     /// task (template fetch from PVE mirrors).
     Download {
         #[arg(long)]
@@ -414,7 +414,7 @@ pub enum PbsCommand {
         #[arg(long)]
         target: std::path::PathBuf,
         /// Restore only files matching this glob within the archive
-        /// (`proxmox-backup-client restore --pattern`). Repeatable —
+        /// (`proxmox-backup-client restore --pattern`). Repeatable.
         /// pass `--pattern` multiple times to select several files.
         /// Omit to restore the entire archive.
         #[arg(long = "pattern")]
@@ -999,7 +999,7 @@ pub async fn execute_acme(
     }
 }
 
-/// LXC template catalog dispatch. `download` returns a UPID — wrap
+/// LXC template catalog dispatch. `download` returns a UPID: wrap
 /// with `proxxx tasks --node X` to track completion.
 pub async fn execute_aplinfo(
     client: &Arc<crate::api::PxClient>,

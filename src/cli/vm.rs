@@ -15,7 +15,7 @@ use crate::cli::common::{
 };
 
 /// TOML profile for cloud-init customization at clone time. Every
-/// field is optional — the user file pulls in just the keys they
+/// field is optional: the user file pulls in just the keys they
 /// want to override. `sshkey_file` is a convenience: read a public
 /// key from disk so callers don't have to inline a multi-line key.
 #[derive(Debug, Default, Deserialize)]
@@ -76,7 +76,7 @@ impl CloudInitProfile {
 
 /// Apply a `CloudInitProfile` to a QEMU guest and regenerate the
 /// cloud-init drive. No-op on empty profile (returns
-/// `applied=false`). LXC is rejected — cloud-init is QEMU-only.
+/// `applied=false`). LXC is rejected: cloud-init is QEMU-only.
 pub async fn apply_cloudinit_and_regen(
     client: &(dyn crate::api::ProxmoxGateway + Send + Sync),
     node: &str,
@@ -104,9 +104,9 @@ pub async fn apply_cloudinit_and_regen(
 }
 
 /// QEMU `vm` subcommand tree. Three branches:
-///   - `set` — type-checked top-level config keys (cores, memory, …)
-///   - `raw-set` — generic key=value escape hatch
-///   - `cloudinit` — cloud-init lifecycle (set + regen)
+///   - `set`: type-checked top-level config keys (cores, memory, …)
+///   - `raw-set`: generic key=value escape hatch
+///   - `cloudinit`: cloud-init lifecycle (set + regen)
 #[derive(Debug, Subcommand)]
 pub enum VmCommand {
     /// Update VM hardware/options. Each flag maps to one PVE config
@@ -144,7 +144,7 @@ pub enum VmCommand {
     },
     /// Bypass typed flags and submit raw `key=value` pairs straight
     /// to PVE. Use for niche options not covered by `vm set`.
-    /// Caller owns correctness — PVE will return a 400 schema error
+    /// Caller owns correctness: PVE will return a 400 schema error
     /// if a key is misspelled.
     #[command(name = "raw-set")]
     RawSet {
@@ -171,8 +171,8 @@ pub enum VmCommand {
         key: String,
     },
     /// Detach a disk from a VM's config. Default leaves the underlying
-    /// volume — operator can move/reattach later. `--force` ALSO
-    /// deletes the volume (destructive — pair with `--yes`).
+    /// volume, so it can be moved or attached again later. `--force` ALSO
+    /// deletes the volume (destructive: pair with `--yes`).
     Unlink {
         vmid: u32,
         /// CSV of disk ids to detach (e.g. `scsi1,scsi2`).
@@ -195,7 +195,7 @@ pub enum VmCommand {
         #[arg(long, default_value = "user")]
         kind: String,
     },
-    /// Create a new QEMU VM from scratch. Returns the UPID — track via
+    /// Create a new QEMU VM from scratch. Returns the UPID: track via
     /// `proxxx tasks`. For cloning from a template, use `proxxx clone`.
     Create {
         /// Target node name
@@ -213,7 +213,7 @@ pub enum VmCommand {
         /// CPU cores
         #[arg(long, default_value_t = 1)]
         cores: u32,
-        /// Boot disk — `storage:sizeG` (e.g. `local-lvm:32`).
+        /// Boot disk: `storage:sizeG` (e.g. `local-lvm:32`).
         /// Omit for diskless (e.g. net-boot).
         #[arg(long)]
         disk: Option<String>,
@@ -233,11 +233,11 @@ pub enum VmCommand {
 }
 
 /// Cloud-init operations. After `set`, run `regen` to rebuild the
-/// cloud-init drive — without it, the next boot reads stale data.
+/// cloud-init drive: without it, the next boot reads stale data.
 #[derive(Debug, Subcommand)]
 pub enum CloudinitCommand {
     /// Set cloud-init parameters. Remember to run `proxxx vm
-    /// cloudinit regen <vmid>` after — without that step the
+    /// cloudinit regen <vmid>` after: without that step the
     /// next boot reads the previous image.
     Set {
         /// Guest VMID
@@ -245,7 +245,7 @@ pub enum CloudinitCommand {
         /// Cloud-init user (default account name)
         #[arg(long)]
         ciuser: Option<String>,
-        /// Cloud-init password (sensitive — prefer SSH keys)
+        /// Cloud-init password (sensitive: prefer SSH keys)
         #[arg(long)]
         cipassword: Option<String>,
         /// SSH public keys (concatenate multiple with `\n`)
@@ -271,13 +271,13 @@ pub enum CloudinitCommand {
 
 /// QGA file ops + network introspection. Three commands, one per
 /// underlying agent endpoint. `read` and `write` are file ops bounded
-/// by QGA's buffer (~16 KiB by default — `read` surfaces a
+/// by QGA's buffer (~16 KiB by default: `read` surfaces a
 /// `truncated` flag); `net` returns the per-interface IP table the
 /// guest's kernel currently believes.
 #[derive(Debug, Subcommand)]
 pub enum QgaCommand {
     /// Read a file from inside the guest. Bounded by QGA's read buffer
-    /// (~16 KiB default) — operator gets a warning when truncated.
+    /// (~16 KiB default): operator gets a warning when truncated.
     Read {
         /// Absolute path inside the guest, e.g. `/etc/hostname`.
         #[arg(long)]
@@ -293,7 +293,7 @@ pub enum QgaCommand {
         content: String,
     },
     /// Ask the guest's kernel for current network interfaces (names,
-    /// MACs, live IPs). Authoritative — beats reading cloud-init.
+    /// MACs, live IPs). Authoritative: beats reading cloud-init.
     Net,
 }
 
@@ -328,14 +328,14 @@ pub enum DiskCommand {
         #[arg(long)]
         wait: bool,
     },
-    /// Resize a disk. Proxmox forbids shrinking — `size` must be larger.
+    /// Resize a disk. Proxmox forbids shrinking: `size` must be larger.
     Resize {
         /// Guest VMID
         vmid: u32,
         /// Disk identifier
         #[arg(long)]
         disk: String,
-        /// New size — Proxmox accepts `+10G` (delta) or `100G` (absolute target)
+        /// New size: Proxmox accepts `+10G` (delta) or `100G` (absolute target)
         #[arg(long)]
         size: String,
         /// Required: confirms this destructive op
@@ -780,7 +780,7 @@ fn qga_on_lxc_message(vmid: u32, node: &str) -> String {
 /// QEMU Guest Agent file ops + network introspection. Auto-discovers
 /// the VMID's node and guest type, then bails clearly if the guest is
 /// LXC (no QGA on the container side). Emits a `truncated` warning on
-/// the JSON output when a file read came back partial — operators
+/// the JSON output when a file read came back partial: operators
 /// glancing at the result get a clear signal not to trust the content.
 pub async fn execute_qga(
     client: &Arc<crate::api::PxClient>,

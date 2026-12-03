@@ -27,12 +27,12 @@ struct Cli {
     /// API token secret. **Visible in the process listing** (`ps`,
     /// `/proc/<pid>/cmdline`) for as long as the command runs, and in
     /// shell history and CI logs. Prefer `--token-secret-file`,
-    /// `PROXXX_TOKEN_SECRET`, or the OS keychain — especially for
+    /// `PROXXX_TOKEN_SECRET`, or the OS keychain: especially for
     /// `daemon serve`, which is long-running.
     #[arg(long, global = true)]
     token_secret: Option<String>,
 
-    /// Read the API token secret from a file (audit #283).
+    /// Read the API token secret from a file.
     ///
     /// Unlike `--token-secret` this leaves nothing in the process
     /// listing. The file must be readable by this process; trailing
@@ -650,6 +650,68 @@ mod tests {
         let mut out = String::new();
         collect_help(&root, "proxxx", &mut out);
         insta::assert_snapshot!("cli_help", out);
+    }
+
+    /// The help is written for the person running proxxx: no issue or
+    /// audit references, no notes about how a bug was found, no Rust type
+    /// paths, no em dashes. Every page of the command tree is checked, so
+    /// a doc comment written for a reviewer fails here instead of
+    /// reaching `--help`.
+    #[test]
+    fn the_help_is_written_for_users() {
+        let mut root = proxxx::cli::args::usage_with_parent_positionals(
+            proxxx::cli::args::reject_empty_positionals(Cli::command()),
+        );
+        root.build();
+        let mut out = String::new();
+        collect_help(&root, "proxxx", &mut out);
+        type Rule = (&'static str, fn(&str) -> bool);
+        let rules: [Rule; 8] = [
+            ("an issue or PR number", |l| {
+                l.match_indices('#')
+                    .any(|(i, _)| l[i + 1..].chars().take_while(char::is_ascii_digit).count() >= 2)
+            }),
+            ("an audit reference", |l| {
+                let l = l.to_ascii_lowercase();
+                l.contains("audit #") || l.contains("audit 20") || l.contains("(audit")
+            }),
+            ("a bug note", |l| l.to_ascii_lowercase().contains("bug #")),
+            ("an epic or follow-up", |l| {
+                let l = l.to_ascii_lowercase();
+                l.contains("epic") || l.contains("follow-up") || l.contains("deferred to")
+            }),
+            ("a note on how it was fixed", |l| {
+                let l = l.to_ascii_lowercase();
+                l.contains("was missing") || l.contains("pre-fix") || l.contains("caller would")
+            }),
+            ("a Rust type path", |l| {
+                l.split(|c: char| !(c.is_alphanumeric() || c == ':' || c == '_'))
+                    .any(|w| {
+                        w.split_once("::").is_some_and(|(a, b)| {
+                            a.starts_with(char::is_uppercase) && b.starts_with(char::is_uppercase)
+                        })
+                    })
+            }),
+            ("MVP", |l| l.contains("MVP")),
+            ("an em dash", |l| l.contains('\u{2014}')),
+        ];
+        let mut found: Vec<String> = Vec::new();
+        for line in out.lines() {
+            for (what, hit) in &rules {
+                if hit(line) {
+                    let entry = format!("{what}: {}", line.trim());
+                    if !found.contains(&entry) {
+                        found.push(entry);
+                    }
+                }
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "{} help lines are not written for users:\n{}",
+            found.len(),
+            found.join("\n")
+        );
     }
 
     /// #296: every entry point in the process table of `ARCHITECTURE.md`

@@ -76,7 +76,7 @@ pub struct ScheduleEntry {
     pub enabled: bool,
 }
 
-/// Top-level schedule store — the on-disk shape of
+/// Top-level schedule store: the on-disk shape of
 /// `schedules.toml`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ScheduleStore {
@@ -197,7 +197,7 @@ pub enum ScheduleCommand {
         output: ScheduleOutput,
     },
 
-    /// Remove a schedule by name. Idempotent — removing a
+    /// Remove a schedule by name. Idempotent: removing a
     /// non-existent name is a no-op.
     Remove {
         #[arg(long)]
@@ -343,7 +343,7 @@ fn set_enabled(name: &str, enabled: bool) -> Result<(Value, i32)> {
 }
 
 /// Format a duration in seconds back to the human form used by
-/// `parse_interval`. Greedy match — picks the largest unit that
+/// `parse_interval`. Greedy match: picks the largest unit that
 /// divides evenly.
 fn fmt_interval(secs: u64) -> String {
     if secs.is_multiple_of(86400 * 7) && secs >= 86400 * 7 {
@@ -384,7 +384,7 @@ fn build_child_argv(cmd: &str, secure: bool) -> Vec<String> {
 /// process so destructive scheduled commands fail closed with exit code 8
 /// (#399).
 ///
-/// Failures don't halt the loop — each schedule independent.
+/// Failures don't halt the loop: each schedule independent.
 ///
 /// Public so the unified daemon (`cli::daemon::execute_daemon`)
 /// can tick it directly without going through the CLI dispatch.

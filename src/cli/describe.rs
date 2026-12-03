@@ -574,7 +574,7 @@ fn print_markdown(d: &ClusterDigest) {
     }
 }
 
-/// LLM-context format — compact prose + key:value, designed to
+/// LLM-context format: compact prose + key:value, designed to
 /// paste at the top of a chat. Avoids markdown tables (they cost
 /// tokens) in favour of one-line summaries.
 fn print_llm_context(d: &ClusterDigest) {
@@ -720,7 +720,7 @@ mod tests {
 
 #[cfg(test)]
 mod unavailable_section_tests {
-    /// #278 — a section that could not be read must be distinguishable
+    /// #278: a section that could not be read must be distinguishable
     /// from one that is genuinely empty. A 403 on `/access/users` is the
     /// common case for the scoped token this project recommends, and it
     /// used to render as "this cluster has no users".

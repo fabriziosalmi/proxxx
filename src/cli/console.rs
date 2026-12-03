@@ -24,7 +24,7 @@ impl From<SerialKind> for crate::api::types::GuestType {
     }
 }
 
-/// Feature #1c — SPICE handoff CLI. Issues spiceproxy ticket, writes
+/// Feature #1c: SPICE handoff CLI. Issues spiceproxy ticket, writes
 /// `.vv` `ConfigFile`, launches remote-viewer (or system default).
 pub async fn execute_spice(
     client: &Arc<crate::api::PxClient>,
@@ -70,7 +70,7 @@ pub async fn execute_spice(
     ))
 }
 
-/// Feature #1c — noVNC handoff CLI. Builds the deep-link URL and opens
+/// Feature #1c: noVNC handoff CLI. Builds the deep-link URL and opens
 /// it via the system default handler. Authentication is left to the
 /// browser's existing `PVEAuthCookie` session.
 pub async fn execute_novnc(
@@ -117,13 +117,13 @@ pub async fn execute_novnc(
     ))
 }
 
-/// Feature #1b — serial console CLI. Issues a termproxy ticket via REST,
+/// Feature #1b: serial console CLI. Issues a termproxy ticket via REST,
 /// connects WSS, puts the terminal in raw mode, copies bytes both ways
 /// until Ctrl+] then `q`.
 ///
 /// Honest limitations:
 /// - Linux/macOS only (crossterm raw mode + signal handling assumes UNIX).
-/// - No scrollback (raw passthrough — use `tmux` if you need it).
+/// - No scrollback (raw passthrough: use `tmux` if you need it).
 /// - Exit chord is hardcoded `Ctrl+] q` (telnet-style).
 pub async fn execute_serial(
     client: &Arc<crate::api::PxClient>,
@@ -258,7 +258,7 @@ pub async fn execute_serial(
     ))
 }
 
-/// `proxxx ssh <vmid>` — interactive SSH session into a guest VM/CT.
+/// `proxxx ssh <vmid>`: interactive SSH session into a guest VM/CT.
 ///
 /// Why exec the system `ssh` rather than russh: the operator's
 /// existing keys, `known_hosts`, ssh-agent, and SSH config (Host
@@ -269,9 +269,9 @@ pub async fn execute_serial(
 /// owns the terminal entirely and `ssh` is the right shape.
 ///
 /// Resolution order:
-///   1. `[ssh.guests."<vmid>"]` in config.toml — explicit override
+///   1. `[ssh.guests."<vmid>"]` in config.toml: explicit override
 ///   2. Auto-discovery via QGA (QEMU) or `/lxc/N/interfaces` (LXC)
-///      — uses [ssh].user / [ssh].`key_path` as defaults.
+///     : uses [ssh].user / [ssh].`key_path` as defaults.
 ///   3. Friendly error with paste-able TOML if both fail.
 pub async fn execute_ssh(
     client: &Arc<crate::api::PxClient>,
@@ -404,14 +404,14 @@ pub async fn resolve_guest_target(
     }
 }
 
-/// Resolve a guest's SSH target via auto-discovery — QGA for QEMU,
+/// Resolve a guest's SSH target via auto-discovery: QGA for QEMU,
 /// `/lxc/{vmid}/interfaces` for LXC. Used as a fallback by
 /// `execute_ssh` when no explicit `[ssh.guests."<vmid>"]` block is
 /// present in config.toml.
 ///
 /// Selection: first IPv4 address that is NOT loopback (127.0.0.0/8)
 /// AND NOT link-local (169.254.0.0/16). Picks IPv6 only if no IPv4
-/// candidate exists — most operators want the v4 by default.
+/// candidate exists: most operators want the v4 by default.
 ///
 /// Diagnostic-rich error: tells the operator WHY discovery failed
 /// (no node, agent off, only loopback) so the fallback message in
@@ -507,7 +507,7 @@ pub fn pick_first_routable_ipv4_qemu(
 }
 
 /// Same as `pick_first_routable_ipv4_qemu` but for the LXC `inet`
-/// shape (e.g. `"10.0.0.42/24"`) — strip the CIDR before predicate.
+/// shape (e.g. `"10.0.0.42/24"`): strip the CIDR before predicate.
 #[must_use]
 pub fn pick_first_routable_ipv4_lxc(
     interfaces: &[crate::api::types::LxcInterface],
@@ -634,7 +634,7 @@ where
     0
 }
 
-/// Hill 2a/2b — guest VNC handoff. Mints a one-shot vncproxy ticket
+/// Hill 2a/2b: guest VNC handoff. Mints a one-shot vncproxy ticket
 /// and emits it as JSON. Auto-discovers the owning node + `guest_type`
 /// when caller omits `--node`.
 pub async fn execute_vnc(

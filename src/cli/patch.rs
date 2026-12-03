@@ -13,7 +13,7 @@ use crate::cli::common::NoSsh;
 #[derive(Debug, Subcommand)]
 pub enum PatchCommand {
     /// Show what would be upgraded across the cluster (apt update + list).
-    /// No SSH required — pure API.
+    /// No SSH required: pure API.
     Plan {
         /// Restrict to specific node(s). Repeatable.
         #[arg(long)]
@@ -39,7 +39,7 @@ pub enum PatchCommand {
     },
     /// Show configured apt repositories on a node (sources.list +
     /// sources.list.d). Helps diagnose "why isn't this update visible
-    /// to me" — usually a missing or disabled repo.
+    /// to me": usually a missing or disabled repo.
     Repositories {
         #[arg(long)]
         node: String,

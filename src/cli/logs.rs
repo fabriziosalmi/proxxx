@@ -49,7 +49,7 @@ pub enum LogsCommand {
         node: Vec<String>,
 
         /// Filter lines containing this substring. Applied client-side
-        /// after the per-node streams merge, so any string works —
+        /// after the per-node streams merge, so any string works.
         /// no journalctl regex escaping needed.
         #[arg(long)]
         grep: Option<String>,
@@ -85,9 +85,9 @@ pub struct LogLine {
     /// RFC 3339 timestamp from `journalctl --output short-iso` (the
     /// first space-separated token of each line). Empty for lines we
     /// can't parse a timestamp out of (banner lines, stderr from the
-    /// remote process, etc.) — operators still see the text.
+    /// remote process, etc.): operators still see the text.
     pub timestamp: String,
-    /// Cluster node the line originated from. Always set — comes
+    /// Cluster node the line originated from. Always set: comes
     /// from which SSH session emitted the line, not from the line.
     pub node: String,
     /// The post-timestamp portion of the line (hostname + unit +
