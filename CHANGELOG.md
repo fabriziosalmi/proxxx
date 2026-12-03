@@ -16,6 +16,10 @@ SemVer contract:
 
 ## [Unreleased]
 
+### Dependencies
+
+- `pin-project-lite` 0.2.17 → 0.2.19 in both lockfiles: 0.2.16 to 0.2.18 were yanked from crates.io, and `cargo audit --deny warnings` refuses a yanked version.
+
 ### Documentation
 
 - **`--help` is written for the person running proxxx.** Two global options carried "(audit 2026-09-09, #284)" and "(audit #283)" on all 263 help pages, and about twenty commands showed notes meant for reviewers: `search` said "Bug #4: was missing", `state` "tracked in epic #74", `accounting` "deferred to a follow-up", `node suspendall` a Rust type path, others issue numbers and "MVP". They are rewritten as plain descriptions of what the command does, and the 233 help lines with an em dash use a colon, a semicolon or parentheses. A test walks every page of the command tree and fails on an issue or audit reference, a bug or epic note, a Rust type path or an em dash.
