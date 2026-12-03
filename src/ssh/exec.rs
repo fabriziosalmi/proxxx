@@ -114,8 +114,10 @@ where
 {
     let mut channel = session.open_channel().await?;
     debug!("ssh exec: {command}");
+    // The SSH channel request's want-reply flag (RFC 4254, 5.4).
+    let want_reply = true;
     channel
-        .exec(true, command)
+        .exec(want_reply, command)
         .await
         .context("requesting exec")?;
 
