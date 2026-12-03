@@ -69,7 +69,7 @@ src/
 │   ├── error.rs         ;   ApiError closed enum 
 │   ├── auth.rs          ;   Token / ticket / SecretString 
 │   ├── mod.rs           ;   ProxmoxGateway trait
-│   └── types/           ;   ~3100 LOC of serde-typed PVE responses,
+│   └── types/           ;   ~3500 LOC of serde-typed PVE responses,
 │                        ;   split across 16 submodules (cluster, ha,
 │                        ;   guest, guest_agent, storage, firewall,
 │                        ;   pool, node, node_hw, task, replication,
