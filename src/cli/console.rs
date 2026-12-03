@@ -337,7 +337,7 @@ pub async fn execute_ssh(
         // it to the remote login shell. NUL bytes and newlines cannot appear in a
         // legitimate command and would corrupt the remote shell's argument parsing.
         if c.contains('\0') || c.contains('\n') || c.contains('\r') {
-            anyhow::bail!("--cmd contains a NUL byte or newline — refusing to forward");
+            anyhow::bail!("--cmd contains a NUL byte or newline: refusing to forward");
         }
         cmd_builder.arg(c);
     }
@@ -448,7 +448,7 @@ async fn qga_resolve_guest(
             pick_first_routable_ipv4_qemu(&interfaces).ok_or_else(|| {
                 anyhow::anyhow!(
                     "QGA returned no routable IPv4 for vmid {vmid} \
-                     (only loopback / link-local / IPv6 found — guest may be on \
+                     (only loopback / link-local / IPv6 found: guest may be on \
                      a private bridge with no usable address)"
                 )
             })?
@@ -473,7 +473,7 @@ async fn qga_resolve_guest(
     // config path uses for missing per-guest user/key_path.
     let key_path = ssh_cfg.key_path_resolved().ok_or_else(|| {
         anyhow::anyhow!(
-            "[ssh].key_path is not set in config.toml — auto-discovery found \
+            "[ssh].key_path is not set in config.toml: auto-discovery found \
              host {host} for vmid {vmid} but cannot pick a private key"
         )
     })?;

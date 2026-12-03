@@ -117,14 +117,14 @@ pub async fn run_for_profile(profile: Option<&str>) -> Result<(Value, i32)> {
             checks.push(Check {
                 name: "config",
                 status: CheckStatus::Ok,
-                message: format!("config.toml parsed — profile url: {}", cfg.url),
+                message: format!("config.toml parsed: profile url: {}", cfg.url),
             });
 
             if !cfg.verify_tls {
                 checks.push(Check {
                     name: "tls",
                     status: CheckStatus::Warn,
-                    message: "verify_tls = false — TLS cert not validated (ok for homelab, not for production)".into(),
+                    message: "verify_tls = false: TLS cert not validated (ok for homelab, not for production)".into(),
                 });
             } else {
                 checks.push(Check {
@@ -199,7 +199,7 @@ pub async fn run_for_profile(profile: Option<&str>) -> Result<(Value, i32)> {
                                 checks.push(Check {
                                     name: "auth",
                                     status: CheckStatus::Warn,
-                                    message: "skipped — connectivity failed".into(),
+                                    message: "skipped: connectivity failed".into(),
                                 });
                             }
                         }
@@ -285,7 +285,7 @@ pub async fn run_for_profile(profile: Option<&str>) -> Result<(Value, i32)> {
                 checks.push(Check {
                     name: "telegram",
                     status: CheckStatus::Warn,
-                    message: "not configured — HITL approval disabled".into(),
+                    message: "not configured: HITL approval disabled".into(),
                 });
             }
 
@@ -405,7 +405,7 @@ pub async fn run_for_profile(profile: Option<&str>) -> Result<(Value, i32)> {
             checks.push(Check {
                 name: "config",
                 status: CheckStatus::Fail,
-                message: format!("{e} — run `proxxx init --interactive` to create one"),
+                message: format!("{e}: run `proxxx init --interactive` to create one"),
             });
         }
     }
@@ -437,7 +437,7 @@ pub async fn run_for_profile(profile: Option<&str>) -> Result<(Value, i32)> {
                 checks.push(Check {
                     name: "audit_log",
                     status: CheckStatus::Ok,
-                    message: format!("audit chain verified — {ok} entries, chain intact"),
+                    message: format!("audit chain verified: {ok} entries, chain intact"),
                 });
             }
             Ok((ok, broken)) => {
@@ -445,7 +445,7 @@ pub async fn run_for_profile(profile: Option<&str>) -> Result<(Value, i32)> {
                     name: "audit_log",
                     status: CheckStatus::Fail,
                     message: format!(
-                        "audit chain BROKEN — {broken} of {} entries failed verification.                          Run `proxxx audit verify` for the first bad link. Entries after a                          break chain onto the damaged prefix, so the trail cannot be                          trusted from that point on.",
+                        "audit chain BROKEN: {broken} of {} entries failed verification.                          Run `proxxx audit verify` for the first bad link. Entries after a                          break chain onto the damaged prefix, so the trail cannot be                          trusted from that point on.",
                         ok + broken
                     ),
                 });

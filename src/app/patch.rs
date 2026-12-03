@@ -609,7 +609,7 @@ impl Orchestrator {
                     if let Some(prev) = kernel_before {
                         if !prev.is_empty() && detail.kversion == prev {
                             warn!(
-                                "{node} rebooted but kernel unchanged ({}) — \
+                                "{node} rebooted but kernel unchanged ({}): \
                                  upgrade may not have taken effect",
                                 detail.kversion
                             );

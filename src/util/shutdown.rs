@@ -68,7 +68,7 @@ fn install_listener() {
                 "Ctrl+C"
             }
         };
-        tracing::info!("received {which} — initiating graceful shutdown");
+        tracing::info!("received {which}: initiating graceful shutdown");
         request_shutdown();
     });
 }
@@ -77,7 +77,7 @@ fn install_listener() {
 fn install_listener() {
     tokio::spawn(async {
         let _ = tokio::signal::ctrl_c().await;
-        tracing::info!("received Ctrl+C — initiating graceful shutdown");
+        tracing::info!("received Ctrl+C: initiating graceful shutdown");
         request_shutdown();
     });
 }

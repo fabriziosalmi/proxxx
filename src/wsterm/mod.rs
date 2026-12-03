@@ -120,7 +120,7 @@ pub async fn connect(
     .await
     .map_err(|_| {
         anyhow::anyhow!(
-            "WS connect to {} timed out after {WS_CONNECT_TIMEOUT:?} — node unreachable?",
+            "WS connect to {} timed out after {WS_CONNECT_TIMEOUT:?}: node unreachable?",
             url::redact_ticket(&target.url)
         )
     })?
@@ -206,7 +206,7 @@ pub fn decode_data_frame(payload: &[u8]) -> Option<&[u8]> {
     let len: usize = len_str.parse().ok()?;
     let body_start = 2 + second_colon + 1;
     if body_start + len > payload.len() {
-        warn!("termproxy data frame length mismatch — skipping");
+        warn!("termproxy data frame length mismatch: skipping");
         return None;
     }
     Some(&payload[body_start..body_start + len])
@@ -227,13 +227,13 @@ pub fn humanize_error_hint(raw: &str) -> Option<&'static str> {
     if lower.contains("lxc-console") || (lower.contains("vncproxy") && lower.contains("exit code"))
     {
         return Some(
-            "couldn't attach to the container console — the guest may still be initialising \
+            "couldn't attach to the container console: the guest may still be initialising \
              or shutting down; wait a few seconds and reconnect",
         );
     }
     if lower.contains("reset without closing handshake") || lower.contains("connection reset") {
         return Some(
-            "the console session was reset by PVE — the underlying console process exited \
+            "the console session was reset by PVE: the underlying console process exited \
              (guest stopping, session reused, or the subprocess died); reconnect to retry",
         );
     }
@@ -241,7 +241,7 @@ pub fn humanize_error_hint(raw: &str) -> Option<&'static str> {
         && (lower.contains("tls") || lower.contains("certificate") || lower.contains("cert"))
     {
         return Some(
-            "TLS handshake failed — the node certificate may have rotated or a pinned \
+            "TLS handshake failed: the node certificate may have rotated or a pinned \
              fingerprint changed; re-check the endpoint's certificate",
         );
     }
@@ -250,13 +250,13 @@ pub fn humanize_error_hint(raw: &str) -> Option<&'static str> {
         || lower.contains("permission denied")
     {
         return Some(
-            "the console ticket was rejected — it may have expired, or the token lacks console \
+            "the console ticket was rejected: it may have expired, or the token lacks console \
              privileges (needs VM.Console / Sys.Console)",
         );
     }
     if lower.contains("timed out") || lower.contains("timeout") {
         return Some(
-            "the console connection timed out — the node may be unreachable or overloaded; \
+            "the console connection timed out: the node may be unreachable or overloaded; \
              check connectivity to the API port (usually 8006)",
         );
     }

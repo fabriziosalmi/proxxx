@@ -49,13 +49,13 @@ impl SshSessionHandler {
                 Ok(known_path) => KnownHosts::load(known_path.clone())
                     .with_context(|| format!("loading known_hosts {}", known_path.display()))
                     .unwrap_or_else(|e| {
-                        warn!("known_hosts load failed: {e:#} — starting with empty store");
+                        warn!("known_hosts load failed: {e:#}: starting with empty store");
                         KnownHosts::default()
                     }),
                 Err(e) => {
                     // No private known_hosts location: trust nothing new
                     // rather than accept keys that cannot be persisted (#375).
-                    warn!("{e:#} — SSH host keys will be checked strictly");
+                    warn!("{e:#}: SSH host keys will be checked strictly");
                     policy = HostKeyPolicy::Strict;
                     KnownHosts::default()
                 }

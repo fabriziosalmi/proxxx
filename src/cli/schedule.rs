@@ -159,7 +159,7 @@ pub fn parse_interval(s: &str) -> Result<u64> {
         _ => (s, 1),
     };
     let n: u64 = n_str.parse().map_err(|_| {
-        anyhow::anyhow!("invalid interval `{s}` — try `30s`, `5m`, `2h`, `1d`, `1w`")
+        anyhow::anyhow!("invalid interval `{s}`: try `30s`, `5m`, `2h`, `1d`, `1w`")
     })?;
     Ok(n.saturating_mul(mult))
 }
@@ -254,7 +254,7 @@ pub fn execute_schedule(action: ScheduleCommand, secure: bool) -> Result<(Value,
             let interval_secs = parse_interval(&every)?;
             let mut store = load_store()?;
             if store.schedules.iter().any(|s| s.name == name) {
-                anyhow::bail!("schedule `{name}` already exists — remove it first to redefine");
+                anyhow::bail!("schedule `{name}` already exists: remove it first to redefine");
             }
             let now = now_secs();
             let entry = ScheduleEntry {
@@ -278,7 +278,7 @@ pub fn execute_schedule(action: ScheduleCommand, secure: bool) -> Result<(Value,
                 return Ok((Value::Null, 0));
             }
             if store.schedules.is_empty() {
-                crate::outln!("(no schedules — add one with `proxxx schedule add`)");
+                crate::outln!("(no schedules: add one with `proxxx schedule add`)");
                 return Ok((Value::Null, 0));
             }
             let now = now_secs();

@@ -83,7 +83,7 @@ fn draw_header(f: &mut Frame, area: Rect, state: &AppState, vmid: u32) {
             t.orphans.len()
         )
     } else {
-        " — ".to_string()
+        " - ".to_string()
     };
     let block = Block::default()
         .borders(Borders::BOTTOM)
@@ -189,7 +189,7 @@ fn render_node(
     }
     if !node.snap.description.is_empty() {
         spans.push(Span::styled(
-            format!("  — {}", trim_to(&node.snap.description, 40)),
+            format!("  · {}", trim_to(&node.snap.description, 40)),
             Style::default().fg(Theme::TEXT_DIM),
         ));
     }

@@ -539,7 +539,7 @@ fn first_use_key(conn: &Connection, db_path: &Path, key_path: &Path) -> Result<V
     }
     anyhow::bail!(
         "audit key at {} was missing while {} already contains {existing_primary_rows} \
-         row(s) signed with `{PRIMARY_KEY_ID}` — refusing to start a forged chain",
+         row(s) signed with `{PRIMARY_KEY_ID}`: refusing to start a forged chain",
         key_path.display(),
         db_path.display()
     )
@@ -612,7 +612,7 @@ fn read_existing_key(path: &Path) -> Result<Vec<u8>> {
             .mode();
         if mode & 0o077 != 0 {
             anyhow::bail!(
-                "audit key {} has unsafe permissions {:o} — must be 0600 (owner-only). A \
+                "audit key {} has unsafe permissions {:o}: must be 0600 (owner-only). A \
                  group/world-readable HMAC key lets another local user forge the audit \
                  chain. Run: chmod 600 {}",
                 path.display(),
@@ -638,7 +638,7 @@ fn read_existing_key(path: &Path) -> Result<Vec<u8>> {
     // MAC, and a wrong-length key produces a chain that won't re-derive.
     anyhow::ensure!(
         bytes.len() == 32,
-        "audit key {} is {} bytes, expected 32 — refusing to use a malformed key. \
+        "audit key {} is {} bytes, expected 32: refusing to use a malformed key. \
          Delete the file to regenerate (this starts a new chain; prior entries \
          will no longer verify under the new key).",
         path.display(),

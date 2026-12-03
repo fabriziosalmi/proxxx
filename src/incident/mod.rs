@@ -103,7 +103,7 @@ impl FreezeState {
 /// dedicated exit code.
 #[derive(Debug, thiserror::Error)]
 #[error(
-    "refusing mutation — {scope} is FROZEN (reason: {reason}, since {frozen_at}). \
+    "refusing mutation: {scope} is FROZEN (reason: {reason}, since {frozen_at}). \
      Run `proxxx incident thaw --reason '...'` to lift the freeze, or wait for \
      the TTL to expire."
 )]
@@ -476,7 +476,7 @@ pub fn check_not_frozen_at(path: &std::path::Path) -> Result<()> {
         // process guessing.
         Err(e) => {
             tracing::warn!(
-                "freeze: lock at {} exists but is unreadable — refusing the operation: {e:#}",
+                "freeze: lock at {} exists but is unreadable: refusing the operation: {e:#}",
                 path.display()
             );
             Err(anyhow::Error::from(FreezeRefusal {
@@ -609,7 +609,7 @@ pub fn thaw_at(path: &std::path::Path) -> Result<Option<FreezeState>> {
 /// the reason text may name a compromised user / system.
 fn write_atomic(path: &std::path::Path, content: &str) -> Result<()> {
     path.parent()
-        .context("freeze lock path has no parent — refusing to write to root")?;
+        .context("freeze lock path has no parent: refusing to write to root")?;
     // 0600 from the first byte, fsync, durable rename (#268, #376). The
     // freeze lock above all: a rename that does not survive a power loss
     // means the kill-switch is off after the reboot, while the operator was

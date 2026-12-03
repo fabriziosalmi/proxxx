@@ -183,7 +183,7 @@ const fn default_reconcile_interval() -> u64 {
 /// freeze — both mean "proxxx declined to write before touching PVE".
 #[derive(Debug, thiserror::Error)]
 #[error(
-    "refusing mutation on {path} — profile '{profile}' is configured read-only \
+    "refusing mutation on {path}: profile '{profile}' is configured read-only \
      (read_only = true). Remove the flag from this profile in config.toml to \
      allow writes (or point it at a writable profile)."
 )]

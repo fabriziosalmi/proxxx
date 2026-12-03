@@ -168,7 +168,7 @@ fn draw_detail(f: &mut Frame, area: Rect, entry: &IsoEntry, state: &AppState) {
         }
         None => (
             "checksum:".into(),
-            "NOT PINNED — download refused".to_string(),
+            "NOT PINNED: download refused".to_string(),
             Style::default()
                 .fg(Theme::WARNING)
                 .add_modifier(Modifier::BOLD),
@@ -200,7 +200,7 @@ fn draw_detail(f: &mut Frame, area: Rect, entry: &IsoEntry, state: &AppState) {
     lines.push(Line::from(""));
     if state.storage.is_empty() {
         lines.push(Line::from(Span::styled(
-            "no storage available — connect to a cluster first",
+            "no storage available: connect to a cluster first",
             Style::default().fg(Theme::WARNING),
         )));
     } else {

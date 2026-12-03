@@ -286,13 +286,13 @@ impl Drop for InterruptedRunGuard {
         });
         match write {
             Ok(()) => tracing::error!(
-                "{action}: converge was interrupted mid-apply — changes already \
+                "{action}: converge was interrupted mid-apply: changes already \
                  dispatched to PVE stand. Recorded in the audit log; reconcile \
                  again to establish the current state."
             ),
             Err(e) => tracing::error!(
                 "{action}: converge was interrupted mid-apply AND the audit write \
-                 failed ({e:#}) — the cluster may have been partially changed with \
+                 failed ({e:#}): the cluster may have been partially changed with \
                  no record. Reconcile to establish the current state."
             ),
         }

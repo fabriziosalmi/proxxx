@@ -62,7 +62,7 @@ pub fn draw_help_overlay(f: &mut Frame, area: Rect) {
     };
     f.render_widget(Clear, modal_area);
     let block = Block::default()
-        .title(" Help — keymap reference · any key closes ")
+        .title(" Help: keymap reference · any key closes ")
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Theme::ACCENT));
     let inner = block.inner(modal_area);

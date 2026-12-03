@@ -409,7 +409,7 @@ fn print_guests(guests: &[GuestSummary]) {
     for g in sorted {
         let res = match (g.cores, g.mem_mb) {
             (Some(c), Some(m)) => format!("{c}c/{m}MB"),
-            _ => "—".into(),
+            _ => "-".into(),
         };
         Line::new()
             .plain(format!(
@@ -460,11 +460,11 @@ fn print_text(d: &ClusterDigest) {
     // that silently omits a section it could not read is worse than one
     // that says so, because the reader has no way to tell.
     if let Some(missing) = &d.unavailable {
-        crate::outln!("## INCOMPLETE — some sections could not be read");
+        crate::outln!("## INCOMPLETE: some sections could not be read");
         for m in missing {
             crate::outln!("  ! {m}");
         }
-        crate::outln!("  (empty sections below may be empty, or unreadable — do not");
+        crate::outln!("  (empty sections below may be empty, or unreadable: do not");
         crate::outln!("   infer absence from them)\n");
     }
     print_nodes(&d.nodes);
@@ -494,7 +494,7 @@ fn print_text(d: &ClusterDigest) {
 }
 
 fn print_markdown(d: &ClusterDigest) {
-    crate::outln!("# Cluster — PVE {}\n", d.cluster.pve_version);
+    crate::outln!("# Cluster: PVE {}\n", d.cluster.pve_version);
     crate::outln!(
         "**{} nodes** · **{} guests** · **{} storages**\n",
         d.cluster.node_count,

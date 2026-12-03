@@ -7,7 +7,7 @@ expression: dump
 Cluster:    no quorum  ·  0/0 nodes online
 HA master:  (unknown)   mode: (unknown)
 Nodes:
- (* = local node — the one proxxx is connected to)
+ (* = local node: the one proxxx is connected to)
 
 
  HA groups (0) ───────────────────────── HA resources (0) ──────────────────────────────────────────

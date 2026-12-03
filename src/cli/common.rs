@@ -22,7 +22,7 @@ use serde_json::Value;
 /// appended. Returns the `PreflightRefusal`-flavoured error so `main`'s
 /// typed-exit mapper renders it consistently.
 pub(crate) fn require_yes(yes: bool, what: &str) -> Result<()> {
-    anyhow::ensure!(yes, "{what} is destructive — re-run with --yes to confirm");
+    anyhow::ensure!(yes, "{what} is destructive: re-run with --yes to confirm");
     Ok(())
 }
 
@@ -109,7 +109,7 @@ pub(crate) async fn find_guest_with<G: GuestLookupGateway + ?Sized>(
             .into());
         }
         Err(e) => {
-            tracing::debug!("/cluster/resources unavailable ({e:#}) — using per-node walk");
+            tracing::debug!("/cluster/resources unavailable ({e:#}): using per-node walk");
         }
     }
     let g = find_guest_full_via_walk(client, vmid, None).await?;
@@ -160,7 +160,7 @@ pub(crate) async fn find_guest_full_with<G: GuestLookupGateway + ?Sized>(
                     }
                     tracing::debug!(
                         "guest {vmid} was on {node} per /cluster/resources but is not \
-                         there now — falling back to the per-node walk"
+                         there now: falling back to the per-node walk"
                     );
                     Some(loc)
                 }
@@ -177,7 +177,7 @@ pub(crate) async fn find_guest_full_with<G: GuestLookupGateway + ?Sized>(
             .into());
         }
         Err(e) => {
-            tracing::debug!("/cluster/resources unavailable ({e:#}) — using per-node walk");
+            tracing::debug!("/cluster/resources unavailable ({e:#}): using per-node walk");
             None
         }
     };
@@ -423,7 +423,7 @@ pub fn parse_kv_pairs(kvs: &[String]) -> Result<Vec<(String, String)>> {
 /// Catches `proxxx vm set 100` (no flags) at the boundary.
 pub fn require_non_empty_params(params: &[(String, String)]) -> Result<()> {
     if params.is_empty() {
-        anyhow::bail!("no config keys passed — pass at least one --flag or use `raw-set`")
+        anyhow::bail!("no config keys passed: pass at least one --flag or use `raw-set`")
     }
     Ok(())
 }
@@ -636,7 +636,7 @@ pub async fn execute_batch_op_with_policy(
             let pilot_failed = pilot_has_error || pilot_code >= 2;
             if pilot_failed {
                 tracing::warn!(
-                    "canary pilot had failures — skipping {} remaining target(s)",
+                    "canary pilot had failures: skipping {} remaining target(s)",
                     rest.len()
                 );
                 let mut all = pilot_arr.clone();
@@ -644,7 +644,7 @@ pub async fn execute_batch_op_with_policy(
                     all.push(serde_json::json!({
                         "vmid": vmid,
                         "status": "skipped",
-                        "reason": "canary pilot failed — remainder aborted"
+                        "reason": "canary pilot failed: remainder aborted"
                     }));
                 }
                 return Ok((serde_json::Value::Array(all), 2));
@@ -653,7 +653,7 @@ pub async fn execute_batch_op_with_policy(
                 return Ok((pilot_val, pilot_code));
             }
             tracing::info!(
-                "canary pilot succeeded — promoting {} remaining target(s)",
+                "canary pilot succeeded: promoting {} remaining target(s)",
                 rest.len()
             );
             let (rest_val, rest_code) =
@@ -674,7 +674,7 @@ pub async fn execute_batch_op_with_policy(
             let mut overall_code = 0_i32;
             for (wave_idx, wave) in vmids.chunks(wave_size).enumerate() {
                 tracing::info!(
-                    "rolling policy: wave {} — {} target(s)",
+                    "rolling policy: wave {}: {} target(s)",
                     wave_idx + 1,
                     wave.len()
                 );
@@ -693,7 +693,7 @@ pub async fn execute_batch_op_with_policy(
                     // — the last wave may be shorter than wave_size.
                     let remaining_start = wave_idx * wave_size + wave.len();
                     tracing::warn!(
-                        "rolling wave {} failed — skipping {} remaining target(s)",
+                        "rolling wave {} failed: skipping {} remaining target(s)",
                         wave_idx + 1,
                         vmids.len().saturating_sub(remaining_start)
                     );
@@ -701,7 +701,7 @@ pub async fn execute_batch_op_with_policy(
                         all_results.push(serde_json::json!({
                             "vmid": vmid,
                             "status": "skipped",
-                            "reason": format!("rolling wave {} failed — remainder aborted", wave_idx + 1)
+                            "reason": format!("rolling wave {} failed: remainder aborted", wave_idx + 1)
                         }));
                     }
                     if overall_code == 0 {

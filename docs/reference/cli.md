@@ -22,11 +22,11 @@ Commands with their own output flag (`--output`, `--print`, `--json`: `explain`,
 
 `json-envelope` wraps the same payload as `json` in
 `{"proxxx": "<version>", "data": …}`. Use it when a consumer must work
-against more than one proxxx version at once — a CI fleet mid-rollout, a
-wrapper supporting the last two releases — so the output says which
+against more than one proxxx version at once (a CI fleet mid-rollout, a
+wrapper supporting the last two releases), so the output says which
 contract produced it instead of the caller having to shell out to
 `proxxx --version`. `json` itself is unchanged and stays additive-only.
-JSON output is part of the public contract — additive-only changes
+JSON output is part of the public contract: additive-only changes
 within a major version.
 
 ## Global flags
@@ -36,7 +36,7 @@ within a major version.
 --format <FORMAT>          Output format: json | json-envelope | table | plain
                            (default: table)
 --token-secret <VALUE>     Override token from config / env / keychain.
-                           VISIBLE IN THE PROCESS LISTING — prefer the
+                           VISIBLE IN THE PROCESS LISTING; prefer the
                            flag below, PROXXX_TOKEN_SECRET, or the
                            keychain, especially for `daemon serve`.
 --token-secret-file <PATH> Read the token secret from a file. Leaves
@@ -86,7 +86,7 @@ within a major version.
 | `proxxx access tfa`            | TFA enrollments |
 | `proxxx token list`            | API tokens |
 | `proxxx network --node N`      | Node network interfaces |
-| `proxxx firewall`              | Firewall rules (cluster / node / guest scopes — read-only) |
+| `proxxx firewall`              | Firewall rules (cluster / node / guest scopes: read-only) |
 | `proxxx pool list / show`      | Multi-tenancy pool listing + member inspection |
 | `proxxx version --json`        | Build + capability metadata |
 
@@ -188,7 +188,7 @@ within a major version.
 | `time {get,set}`       | NTP / timezone (clock itself is NTP-driven) |
 | `wol`                  | Wake-on-LAN magic packet via cluster network |
 | `subscription {get,set,refresh,delete}` | Subscription key management |
-| `cert {info,upload,delete,acme-order}`  | pveproxy TLS certs — list / upload custom / order ACME |
+| `cert {info,upload,delete,acme-order}`  | pveproxy TLS certs: list / upload custom / order ACME |
 | `report`               | `pvereport` support bundle (plain text) |
 
 ## QEMU Guest Agent (QGA file ops)
@@ -213,9 +213,9 @@ within a major version.
 
 | Command | What it does |
 | :--- | :--- |
-| `proxxx daemon serve [--no-alerts] [--no-hitl] [--no-schedule] [--no-reconcile] [--no-converge] [--schedule-interval-secs N] [--alerts-interval-secs N]` | Unified background-task graph — alerts watcher + HITL Telegram listener + schedule run-due tick (+ reconcile watch) under one process with one SIGTERM. Each opt-out individually. alerts, HITL and reconcile start only when `[[alerts]]` rules, `[telegram]` and `[reconcile]` are configured; the startup message names the ones not started. |
-| `proxxx mcp serve`                  | Stdio JSON-RPC MCP server for LLM agents — interleaves server-sent `notifications/cluster-event` with the request/response stream. |
-| `proxxx mcp serve-http --bind 127.0.0.1:PORT [--token-file PATH \| --token T] [--insecure-bind]` | Streamable HTTP MCP transport (spec 2025-03-26). SSE channel at `GET /mcp` emits the same notifications; the stream ends when its bearer token stops being valid (checked before every event and every 15 s, so a `SIGHUP` token rotation reaches open streams). The token comes from `--token-file`, then `--token` (visible in `ps`), then `PROXXX_MCP_TOKEN`, then `mcp_token` in the profile. **Refuses to start on a non-loopback bind (e.g. `0.0.0.0:PORT`) unless `mcp_token` is set** — supply it via `--token-file`, `--token`, `PROXXX_MCP_TOKEN` or the `mcp_token` profile field or pass `--insecure-bind` to override consciously. An empty/whitespace token counts as absent. When the server is network-exposed and the token is absent, every request is denied (fail-closed). |
+| `proxxx daemon serve [--no-alerts] [--no-hitl] [--no-schedule] [--no-reconcile] [--no-converge] [--schedule-interval-secs N] [--alerts-interval-secs N]` | Unified background-task graph: alerts watcher + HITL Telegram listener + schedule run-due tick (+ reconcile watch) under one process with one SIGTERM. Each opt-out individually. alerts, HITL and reconcile start only when `[[alerts]]` rules, `[telegram]` and `[reconcile]` are configured; the startup message names the ones not started. |
+| `proxxx mcp serve`                  | Stdio JSON-RPC MCP server for LLM agents: interleaves server-sent `notifications/cluster-event` with the request/response stream. |
+| `proxxx mcp serve-http --bind 127.0.0.1:PORT [--token-file PATH \| --token T] [--insecure-bind]` | Streamable HTTP MCP transport (spec 2025-03-26). SSE channel at `GET /mcp` emits the same notifications; the stream ends when its bearer token stops being valid (checked before every event and every 15 s, so a `SIGHUP` token rotation reaches open streams). The token comes from `--token-file`, then `--token` (visible in `ps`), then `PROXXX_MCP_TOKEN`, then `mcp_token` in the profile. **Refuses to start on a non-loopback bind (e.g. `0.0.0.0:PORT`) unless `mcp_token` is set**; supply it via `--token-file`, `--token`, `PROXXX_MCP_TOKEN` or the `mcp_token` profile field or pass `--insecure-bind` to override consciously. An empty/whitespace token counts as absent. When the server is network-exposed and the token is absent, every request is denied (fail-closed). |
 | `proxxx mcp tools [--checksum]`     | Introspect the tool registry; `--checksum` prints SHA-256 |
 | `proxxx hitl serve`                 | Long-poll Telegram for HITL approval callbacks (also available under `proxxx daemon serve`). |
 | `proxxx alerts watch [--interval N]`| Rule-driven alerting daemon (also available under `proxxx daemon serve`). |
@@ -230,7 +230,7 @@ within a major version.
 
 | Command | What it does |
 | :--- | :--- |
-| `proxxx state export [--resource pools\|acl\|storage\|backup-jobs\|firewall-cluster\|notifications\|ha-rules\|ha-resources\|mappings\|mappings-pci\|mappings-usb\|all] [--output toml\|json]` | Byte-stable snapshot of cluster state. Default emits TOML; `--output json` for piping. `firewall-cluster` covers options + aliases + IP sets + security groups; `notifications` covers matchers (routing rules; endpoints are out-of-band — they carry secrets PVE won't disclose); `ha-rules` covers node-affinity + resource-affinity rules (PVE 9+); `ha-resources` covers per-guest HA-managed declarations (state / group / max-relocate / max-restart / failback / comment); `mappings` covers cluster PCI + USB passthrough device mappings (`mappings-pci` / `mappings-usb` to select one) — deleting a mapping is a Severe change (proxxx can't see which guests reference it). Diff-stable across runs against an unchanged cluster. In TOML, an exported family with no members is written as `key = []` (e.g. `pools = []`), so the file still manages it and a member created later shows up as drift. |
+| `proxxx state export [--resource pools\|acl\|storage\|backup-jobs\|firewall-cluster\|notifications\|ha-rules\|ha-resources\|mappings\|mappings-pci\|mappings-usb\|all] [--output toml\|json]` | Byte-stable snapshot of cluster state. Default emits TOML; `--output json` for piping. `firewall-cluster` covers options + aliases + IP sets + security groups; `notifications` covers matchers (routing rules; endpoints are out-of-band: they carry secrets PVE won't disclose); `ha-rules` covers node-affinity + resource-affinity rules (PVE 9+); `ha-resources` covers per-guest HA-managed declarations (state / group / max-relocate / max-restart / failback / comment); `mappings` covers cluster PCI + USB passthrough device mappings (`mappings-pci` / `mappings-usb` to select one); deleting a mapping is a Severe change (proxxx can't see which guests reference it). Diff-stable across runs against an unchanged cluster. In TOML, an exported family with no members is written as `key = []` (e.g. `pools = []`), so the file still manages it and a member created later shows up as drift. |
 | `proxxx state diff <declared.toml> [--output text\|json]` | Structural diff of declared vs live. Prints a warning to stderr if `[meta] profile` in `<declared.toml>` differs from the resolved target profile. Exit 2 on drift. A file that declares no resource family (empty, only comments, or only `[meta]`) is refused with exit 1, as are `state apply` and `reconcile` on such a file. |
 | `proxxx state apply <declared.toml> [--dry-run] [--prune] [--continue-on-error] [--allow-risk] [--interactive] [--allow-profile-mismatch] [--output text\|json]` | Converge live toward declared. Refuses with exit code 3 before contacting PVE if `[meta] profile` in `<declared.toml>` is non-empty and differs from the resolved target profile, unless `--allow-profile-mismatch` is passed (same guard applies to `proxxx reconcile converge`). Pre-flight risk gate refuses Severe changes (non-empty pool delete, root-role ACL delete, shared-storage delete, batch ≥ 50) without `--allow-risk`. It assesses only the changes the run would send: without `--prune` deletes are skipped, so they are neither gated nor counted. `--dry-run` runs the same gate, so a rehearsal refuses exactly when the real run would. `--interactive` adds per-Severe `[y/N]` stdin prompts. Exit code 6 on pre-flight refusal. |
 
@@ -240,10 +240,10 @@ within a major version.
 | :--- | :--- |
 | `proxxx incident freeze --reason "..." [--ttl 4h] [--profile <name>]` | Halt mutations (every `POST`/`PUT`/`DELETE` refuses with exit 8). Reads keep working. Audit-logged. Without `--profile` the freeze is **global** (fleet-wide, blocks every profile); with `--profile <name>` only that cluster is frozen. |
 | `proxxx incident thaw --reason "..." [--profile <name>]` | Lift the freeze. Idempotent. `--profile` must match the freeze's scope (omit for the global freeze). |
-| `proxxx incident status [--output text\|json]` | Report all active freezes — the global one plus any per-profile freezes. |
+| `proxxx incident status [--output text\|json]` | Report all active freezes: the global one plus any per-profile freezes. |
 
 Scope: a client for profile `P` is refused if the **global** lock OR
-profile `P`'s own lock is active — so a global freeze stops everything,
+profile `P`'s own lock is active, so a global freeze stops everything,
 while a per-profile freeze stops one cluster and leaves the rest writable.
 The flat/default profile is covered by the global freeze. Lock files live
 at `<data_dir>/freeze.lock` (global) and `<data_dir>/freeze.<profile>.lock`.
@@ -269,7 +269,7 @@ at `<data_dir>/freeze.lock` (global) and `<data_dir>/freeze.<profile>.lock`.
 | `proxxx upgrade-check --target 9.x [--output text\|json]` | PVE major-upgrade pre-flight scanner. Reads each node's version (`/nodes/{node}/version`). Exit 1 on any block-severity finding or when a node could not be checked (`result: indeterminate`); exit 2 for a target with no checks (supported: 9). |
 | `proxxx migrate <vmid> <target> --yes --stream` | Live per-disk progress (TTY bars) or NDJSON; works with `--format json` for pipelines. |
 | `proxxx serial <vmid> --node N --record [PATH]` | Open the serial console AND record it as asciinema cast v2. |
-| `proxxx play-cast <PATH> [--speed N]` | Replay a recorded cast file (input events skipped — operator view only). |
+| `proxxx play-cast <PATH> [--speed N]` | Replay a recorded cast file (input events skipped: operator view only). |
 
 ## Cloud-image provisioner
 
@@ -326,9 +326,9 @@ at `<data_dir>/freeze.lock` (global) and `<data_dir>/freeze.<profile>.lock`.
 | Command | What it does |
 | :--- | :--- |
 | `proxxx doctor`                  | Self-diagnostic: config, TLS posture, authenticated PVE connectivity + `/version` and `/nodes` auth check (PVE 8+/9 compatible; HTTP 401/403 reported as reachable with `auth = fail`), Telegram HITL `getMe` check (`2xx` + `ok == true`, URL/token scrubbed), authenticated PBS `/version` check, SSH key (`~` expanded), and audit HMAC chain verification. Exits 0 if all critical checks pass |
-| `proxxx dev-panic [--message X]` | Flight-recorder smoke — trigger a controlled panic to test the flight-recorder hook |
+| `proxxx dev-panic [--message X]` | Flight-recorder smoke: trigger a controlled panic to test the flight-recorder hook |
 | `proxxx version --json`          | Test count, vector framework hash, audit ignores, build metadata |
-| `proxxx completions {bash\|zsh\|fish\|powershell}` | Print shell completion script to stdout — pipe to your shell's completions dir |
+| `proxxx completions {bash\|zsh\|fish\|powershell}` | Print shell completion script to stdout: pipe to your shell's completions dir |
 
 ## Audit log
 
@@ -336,7 +336,7 @@ at `<data_dir>/freeze.lock` (global) and `<data_dir>/freeze.<profile>.lock`.
 | :--- | :--- |
 | `proxxx audit log [--limit N] [--since T]`        | Show recent audit entries (SQLite, append-only) |
 | `proxxx audit export [--export-format {json\|csv}]` | Dump entries for SIEM ingestion |
-| `proxxx audit verify`                             | Walk the full HMAC-SHA256 chain — NIS2/ISO 27001 evidence. Exits non-zero on tamper |
+| `proxxx audit verify`                             | Walk the full HMAC-SHA256 chain: NIS2/ISO 27001 evidence. Exits non-zero on tamper |
 
 ## Guest lifecycle (additional)
 
@@ -362,7 +362,7 @@ at `<data_dir>/freeze.lock` (global) and `<data_dir>/freeze.<profile>.lock`.
 
 ## See also
 
-- [TUI reference](/reference/tui) — keymap and views
-- [Configuration schema](/reference/configuration) — TOML by section
-- [Exit codes](/reference/exit-codes) — stable contract
-- [Error categories](/reference/errors) — typed error model
+- [TUI reference](/reference/tui): keymap and views
+- [Configuration schema](/reference/configuration): TOML by section
+- [Exit codes](/reference/exit-codes): stable contract
+- [Error categories](/reference/errors): typed error model

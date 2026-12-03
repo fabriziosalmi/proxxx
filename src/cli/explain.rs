@@ -75,7 +75,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
         cause: "PVE returned HTTP 401. Common causes: API token revoked or expired, password changed since proxxx was configured, PAM ticket expired after a long sleep/suspend, or wrong realm (`@pam` vs `@pve`).",
         fixes: &[
             "Re-run `proxxx init --interactive` to write a fresh token or password into the profile; it probes the credentials against the cluster before saving.",
-            "Check the token in the PVE web UI (Datacenter → API Tokens) — make sure it exists, isn't expired, and has the privileges your operations need.",
+            "Check the token in the PVE web UI (Datacenter → API Tokens): make sure it exists, isn't expired, and has the privileges your operations need.",
             "Verify the user/realm in `config.toml` matches the token's owner: `user = \"root@pam\"` not `\"root@pve\"`.",
             "If using `auth = \"token\"`, confirm `token_id` matches the token name exactly (case-sensitive).",
         ],
@@ -91,11 +91,11 @@ pub const ENTRIES: &[ExplainEntry] = &[
     },
     ExplainEntry {
         id: "forbidden",
-        title: "Proxmox refused — insufficient privileges (403)",
+        title: "Proxmox refused: insufficient privileges (403)",
         cause: "Credentials are valid but the API token / user doesn't have the privilege for this operation. Common with restricted tokens that skip the `Privilege Separation` checkbox.",
         fixes: &[
             "Grant the missing privilege via Datacenter → Permissions → Add → API Token Permission, scoping it to the right path (`/`, `/vms/<id>`, `/storage/<name>`).",
-            "If the token has `Privilege Separation` enabled, the token only gets a SUBSET of its user's privileges — uncheck it temporarily to test, then re-enable with explicit ACL grants.",
+            "If the token has `Privilege Separation` enabled, the token only gets a SUBSET of its user's privileges: uncheck it temporarily to test, then re-enable with explicit ACL grants.",
             "For pool-scoped operations, add the token to a permission rule on the pool path: `/pool/<name>`.",
         ],
         commands: &[
@@ -113,7 +113,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
         cause: "The named guest, node, storage, pool, or task UPID doesn't exist on this cluster. Either a typo, the resource was deleted since the operator's last view, or proxxx is pointed at the wrong cluster (multi-cluster mismatch).",
         fixes: &[
             "Re-run `proxxx ls <kind>` to see what actually exists.",
-            "Check `proxxx --profile <name>` matches the cluster you intended — common after pivoting between profiles.",
+            "Check `proxxx --profile <name>` matches the cluster you intended: common after pivoting between profiles.",
             "For VMID lookups: PVE allows the same VMID across clusters; double-check you're on the right one with `proxxx ls nodes`.",
         ],
         commands: &[
@@ -126,11 +126,11 @@ pub const ENTRIES: &[ExplainEntry] = &[
     ExplainEntry {
         id: "rate-limited",
         title: "Proxmox transient failure after retries (429 / 5xx)",
-        cause: "PVE returned 429, 502, 503, or 504 repeatedly within proxxx's retry budget. Usually a sign the cluster is genuinely overloaded — `pvestatd` slow, `pveproxy` saturated, or a storage backend hanging upstream of pveproxy.",
+        cause: "PVE returned 429, 502, 503, or 504 repeatedly within proxxx's retry budget. Usually a sign the cluster is genuinely overloaded: `pvestatd` slow, `pveproxy` saturated, or a storage backend hanging upstream of pveproxy.",
         fixes: &[
-            "Wait a minute and retry — most transient overloads clear themselves.",
+            "Wait a minute and retry: most transient overloads clear themselves.",
             "Check `pvestatd` health on each node: `systemctl status pvestatd`. A wedged pvestatd makes every API call slow.",
-            "Look for hanging NFS / Ceph mounts — `mount | grep nfs` and `dmesg | tail` on each node.",
+            "Look for hanging NFS / Ceph mounts: `mount | grep nfs` and `dmesg | tail` on each node.",
             "If symptoms persist, bump `rate_limit` in `config.toml` down to give pveproxy more headroom.",
         ],
         commands: &[
@@ -144,9 +144,9 @@ pub const ENTRIES: &[ExplainEntry] = &[
     ExplainEntry {
         id: "storage-hang",
         title: "Proxmox storage/upstream hang (595)",
-        cause: "Status 595 is Proxmox-specific: `pveproxy` timed out waiting on an upstream — `pvestatd`, NFS, Ceph, or a storage daemon. The cluster is degraded; the API surface is partially unavailable.",
+        cause: "Status 595 is Proxmox-specific: `pveproxy` timed out waiting on an upstream: `pvestatd`, NFS, Ceph, or a storage daemon. The cluster is degraded; the API surface is partially unavailable.",
         fixes: &[
-            "Identify the hanging upstream — usually a wedged NFS mount or a stalled Ceph OSD.",
+            "Identify the hanging upstream: usually a wedged NFS mount or a stalled Ceph OSD.",
             "On each node: `mount | grep nfs && dmesg | tail -50` to spot frozen mounts.",
             "For Ceph: `ceph -s` from any monitor; look for `slow ops` or `degraded objects`.",
             "Force-unmount the hung mount only after confirming no in-flight VM I/O depends on it: `umount -l /mnt/path`.",
@@ -167,7 +167,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
             "Verify reachability: `curl -k https://<pve>:8006/api2/json/version` from the same host running proxxx.",
             "If `verify_tls = true` and the cert is self-signed, either install the cert into the system trust store or set `verify_tls = false` (MITM risk).",
             "For DNS issues, try replacing the hostname in `url = …` with a literal IP.",
-            "Check intermediate firewalls / VPN — port 8006 must be reachable from your machine to every PVE node you talk to.",
+            "Check intermediate firewalls / VPN: port 8006 must be reachable from your machine to every PVE node you talk to.",
         ],
         commands: &[
             "curl -kv https://<pve>:8006/api2/json/version  # verbose probe",
@@ -181,8 +181,8 @@ pub const ENTRIES: &[ExplainEntry] = &[
         title: "Response body exceeds size limit",
         cause: "PVE returned >32 MiB in a single response. Almost always a misbehaving endpoint (huge task log dump, runaway query) rather than legitimate data. proxxx refuses to parse to avoid memory blow-up.",
         fixes: &[
-            "Narrow the query — for `tasks` use `--limit`, for log views use a `--since` window.",
-            "If a particular endpoint is genuinely returning megabytes of valid data, file a proxxx issue with the endpoint + cluster size — the 32 MiB cap can be raised with justification.",
+            "Narrow the query: for `tasks` use `--limit`, for log views use a `--since` window.",
+            "If a particular endpoint is genuinely returning megabytes of valid data, file a proxxx issue with the endpoint + cluster size: the 32 MiB cap can be raised with justification.",
         ],
         commands: &[
             "proxxx tasks --limit 50                  # bounded task list",
@@ -196,7 +196,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
         cause: "PVE returned `Content-Type: application/json` but the body wasn't valid JSON, OR the JSON shape doesn't match what proxxx expected for that endpoint. Schema drift between PVE versions is the usual cause.",
         fixes: &[
             "Check the PVE version: `proxxx doctor` reports it. If you're on a new major (e.g. 9.x post-9.1), some endpoints changed shape.",
-            "Open a proxxx issue with the failing endpoint path and PVE version — schema drift is fixable in the model layer.",
+            "Open a proxxx issue with the failing endpoint path and PVE version: schema drift is fixable in the model layer.",
             "As a workaround, read the raw API on a node with `pvesh get <path> --output-format json`.",
         ],
         commands: &[
@@ -210,7 +210,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
         title: "Uncategorized HTTP status from PVE",
         cause: "PVE returned a status code proxxx doesn't have a dedicated handler for. Body is included in the error message for diagnosis.",
         fixes: &[
-            "Read the body — PVE usually puts a human-readable message there.",
+            "Read the body: PVE usually puts a human-readable message there.",
             "Check the PVE web UI for the same operation; if it fails identically, the issue is server-side.",
             "File a proxxx issue if the status looks like one proxxx should categorize (e.g. recurring 5xx that isn't in the retry set).",
         ],
@@ -222,7 +222,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
         title: "Config file missing",
         cause: "proxxx looked for `config.toml` at the platform-default location and didn't find it. First-run state, or the file was deleted/moved.",
         fixes: &[
-            "Run `proxxx init --interactive` — the wizard probes the cluster live and writes a working config.",
+            "Run `proxxx init --interactive`: the wizard probes the cluster live and writes a working config.",
             "If you have a config elsewhere, set `PROXXX_CONFIG` to its path, or move it to the default location (printed in the error message).",
         ],
         commands: &[
@@ -235,9 +235,9 @@ pub const ENTRIES: &[ExplainEntry] = &[
     ExplainEntry {
         id: "config-io",
         title: "Failed to read config file",
-        cause: "The file exists at the expected path but reading it failed — usually file permissions (the wizard enforces 0600), occasionally a wedged filesystem.",
+        cause: "The file exists at the expected path but reading it failed: usually file permissions (the wizard enforces 0600), occasionally a wedged filesystem.",
         fixes: &[
-            "Check ownership: `ls -la <path>` — the file should be owned by you.",
+            "Check ownership: `ls -la <path>`: the file should be owned by you.",
             "If permissions look wrong: `chmod 0600 <path>` (matches what the wizard sets).",
             "If the filesystem is shared (NFS / autofs) and slow, try the local copy.",
         ],
@@ -247,7 +247,7 @@ pub const ENTRIES: &[ExplainEntry] = &[
     ExplainEntry {
         id: "config-toml",
         title: "Invalid TOML in config file",
-        cause: "The config exists and is readable but isn't valid TOML — usually a syntax error from a hand-edit, or a stray BOM after copying from a non-Unix editor.",
+        cause: "The config exists and is readable but isn't valid TOML: usually a syntax error from a hand-edit, or a stray BOM after copying from a non-Unix editor.",
         fixes: &[
             "Locate the line in the error message and check for unbalanced quotes, missing `=`, or stray bytes.",
             "Validate the file with a TOML linter: `taplo lint <path>` or paste into https://toml-lint.com/.",
@@ -261,12 +261,12 @@ pub const ENTRIES: &[ExplainEntry] = &[
     },
     ExplainEntry {
         id: "freeze-refusal",
-        title: "Incident lockdown active — mutations refused",
-        cause: "proxxx's freeze lock is active. Every POST/PUT/DELETE refuses immediately, exits 8, and tells the operator why. Reads still work — investigators need observation.",
+        title: "Incident lockdown active: mutations refused",
+        cause: "proxxx's freeze lock is active. Every POST/PUT/DELETE refuses immediately, exits 8, and tells the operator why. Reads still work: investigators need observation.",
         fixes: &[
             "If the freeze is intentional (live incident), wait for the TTL to expire or coordinate with the operator who froze.",
             "If the freeze is stale (forgotten, no TTL, false alarm), thaw it: `proxxx incident thaw --reason '<text>'`.",
-            "Always pair `freeze` with `--ttl <duration>` — a forgotten freeze with no TTL is the operational nightmare we're trying to avoid.",
+            "Always pair `freeze` with `--ttl <duration>`: a forgotten freeze with no TTL is the operational nightmare we're trying to avoid.",
             "Check the audit log for who froze and why: every freeze/thaw is recorded under the `incident.*` action prefix.",
         ],
         commands: &[
@@ -279,11 +279,11 @@ pub const ENTRIES: &[ExplainEntry] = &[
     ExplainEntry {
         id: "preflight-refusal",
         title: "Pre-flight refused: SEVERE risk without --allow-risk",
-        cause: "proxxx's pre-flight risk checks rated the requested operation `Severe` (e.g. deleting a guest with active TCP listeners, migrating with local disks while heavily loaded). The default policy is to refuse rather than execute — exit code 6.",
+        cause: "proxxx's pre-flight risk checks rated the requested operation `Severe` (e.g. deleting a guest with active TCP listeners, migrating with local disks while heavily loaded). The default policy is to refuse rather than execute: exit code 6.",
         fixes: &[
             "Read the risk list printed above the error. Each line tells you what specifically tripped the gate.",
             "If the risk is acceptable, re-run with `--allow-risk` to bypass. You own the consequence.",
-            "If the risk is NOT acceptable, fix the underlying state first — e.g. drain the guest's connections, evacuate the node, schedule a maintenance window.",
+            "If the risk is NOT acceptable, fix the underlying state first: e.g. drain the guest's connections, evacuate the node, schedule a maintenance window.",
         ],
         commands: &[
             "proxxx exec <vmid> -- ss -tln        # QEMU with guest agent: see what's listening before stopping",
@@ -342,7 +342,7 @@ pub fn execute_explain(args: ExplainArgs) -> Result<(Value, i32)> {
         return Ok((Value::Null, 0));
     };
     let entry = lookup(&id).with_context(|| {
-        format!("no explain entry for `{id}` — try `proxxx explain` with no args for the catalog")
+        format!("no explain entry for `{id}`: try `proxxx explain` with no args for the catalog")
     })?;
     match args.output {
         ExplainFormat::Text => print_text(entry),

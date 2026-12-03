@@ -84,7 +84,7 @@ pub async fn execute_gpu_inspect(
 
     let ssh_cfg = config.ssh.clone().ok_or_else(|| {
         anyhow::anyhow!(
-            "`proxxx gpu inspect` requires `[profiles.X.ssh]` (key_path) — \
+            "`proxxx gpu inspect` requires `[profiles.X.ssh]` (key_path): \
              we SSH to the node and probe /sys + dmesg"
         )
     })?;
@@ -124,7 +124,7 @@ pub async fn execute_gpu_inspect(
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         GpuOutput::Text => {
-            crate::outln!("== GPU/PCI passthrough probe — node {} ==\n", report.node);
+            crate::outln!("== GPU/PCI passthrough probe: node {} ==\n", report.node);
             crate::outln!(
                 "IOMMU enabled:   {} ({})",
                 if report.iommu_enabled {
@@ -161,13 +161,13 @@ pub async fn execute_gpu_inspect(
             crate::outln!();
             if !report.iommu_enabled {
                 crate::outln!(
-                    "✗ IOMMU is not enabled — passthrough will not work. \
+                    "✗ IOMMU is not enabled: passthrough will not work. \
                      Enable in BIOS (`VT-d` / `AMD-Vi`) and on the kernel cmdline \
                      (`intel_iommu=on iommu=pt` or `amd_iommu=on iommu=pt`)."
                 );
             } else if !report.vfio_loaded {
                 crate::outln!(
-                    "! IOMMU on but vfio not loaded — pre-stage with \
+                    "! IOMMU on but vfio not loaded: pre-stage with \
                      `echo vfio-pci >> /etc/modules-load.d/vfio.conf`."
                 );
             }

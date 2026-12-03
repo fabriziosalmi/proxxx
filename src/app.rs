@@ -696,7 +696,7 @@ pub fn audit_tag_changes(prev: &[Guest], next: &[Guest]) {
         let removed: Vec<&&str> = prev_set.difference(&new_set).collect();
         tracing::warn!(
             "tag mutation detected on guest {vmid} ({name}): added={added:?} removed={removed:?} \
-             — out-of-band PVE mutation. Tag-based HITL policies may be evaded; \
+            : out-of-band PVE mutation. Tag-based HITL policies may be evaded; \
              rely on --secure for tag-independent gating.",
             vmid = g.vmid,
             name = g.name,
@@ -723,7 +723,7 @@ fn guest_block_reason(state: &AppState, vmid: u32, op_label: &str) -> Option<Str
     let g = state.guests.iter().find(|g| g.vmid == vmid)?;
     if g.is_locked() {
         return Some(format!(
-            "Cannot {op_label} guest {vmid} ({}): held by lock '{}' — wait for that operation to finish",
+            "Cannot {op_label} guest {vmid} ({}): held by lock '{}': wait for that operation to finish",
             g.name, g.lock
         ));
     }
@@ -1011,7 +1011,7 @@ pub fn update(state: &mut AppState, action: Action) -> Option<SideEffect> {
             {
                 let action_to_dispatch = *action.clone();
                 tracing::error!(
-                    "BREAK-GLASS: forcing op '{description}' — bypassing client-side guards"
+                    "BREAK-GLASS: forcing op '{description}': bypassing client-side guards"
                 );
                 state.mode = AppMode::Normal;
                 state.force_next_destructive = true;
@@ -1088,7 +1088,7 @@ pub fn update(state: &mut AppState, action: Action) -> Option<SideEffect> {
             } else if let Some(g) = state.guests.iter().find(|g| g.vmid == vmid) {
                 if g.is_locked() {
                     state.error = Some(format!(
-                        "Cannot migrate guest {vmid} ({}): held by lock '{}' — wait for that operation to finish",
+                        "Cannot migrate guest {vmid} ({}): held by lock '{}': wait for that operation to finish",
                         g.name, g.lock
                     ));
                     state.error_time = Some(std::time::Instant::now());
@@ -1661,7 +1661,7 @@ pub fn update(state: &mut AppState, action: Action) -> Option<SideEffect> {
             // to fire this Action.
             state
                 .active_tasks
-                .insert(vmid, format!("ACPI {elapsed_secs}s — {status}"));
+                .insert(vmid, format!("ACPI {elapsed_secs}s: {status}"));
         }
 
         Action::ShutdownTimedOut { vmid, elapsed_secs } => {
@@ -1947,7 +1947,7 @@ fn handle_select(state: &mut AppState) -> Option<SideEffect> {
                         },
                     );
                 }
-                state.error = Some("No storage available — connect to a cluster first".to_string());
+                state.error = Some("No storage available: connect to a cluster first".to_string());
                 state.error_time = Some(std::time::Instant::now());
             }
         }

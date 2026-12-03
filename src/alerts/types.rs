@@ -56,7 +56,7 @@ impl AlertEvent {
     #[must_use]
     pub fn render_text(&self) -> String {
         format!(
-            "{} [{}] {} — {}",
+            "{} [{}] {}: {}",
             self.severity.icon(),
             self.rule,
             self.target,

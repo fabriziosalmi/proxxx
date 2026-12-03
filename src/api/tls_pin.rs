@@ -72,7 +72,7 @@ pub fn parse_sha256_fingerprint(raw: &str) -> Result<[u8; 32]> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         anyhow::bail!(
-            "config key `pbs.fingerprint` is empty — expected a SHA-256 fingerprint \
+            "config key `pbs.fingerprint` is empty: expected a SHA-256 fingerprint \
              (32 colon-separated hex byte pairs like \"AB:CD:...:EF\" or 64 hex digits), \
              or omit `fingerprint` when not pinning"
         );

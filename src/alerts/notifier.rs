@@ -100,7 +100,7 @@ pub async fn send_event(
     match channel {
         Channel::Telegram => {
             let Some(t) = tg else {
-                warn!("alert routed to Telegram but [telegram] not configured — skipping");
+                warn!("alert routed to Telegram but [telegram] not configured: skipping");
                 return Ok(());
             };
             t.send_message(&event.render_text()).await?;

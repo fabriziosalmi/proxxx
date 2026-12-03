@@ -445,7 +445,7 @@ pub async fn execute_token(
                     "expire": tok.expire,
                     "comment": tok.comment,
                     "value": tok.value,
-                    "warning": "the token `value` is the secret and is shown ONCE — capture it now"
+                    "warning": "the token `value` is the secret and is shown ONCE: capture it now"
                 }),
                 0,
             ))
@@ -559,7 +559,7 @@ pub async fn execute_perms(
     use crate::ssh::{ExecOptions, SshPool};
 
     let ssh_cfg = config.ssh.clone().ok_or_else(|| {
-        anyhow::anyhow!("[profiles.X.ssh] not configured — `proxxx perms` shells out via SSH")
+        anyhow::anyhow!("[profiles.X.ssh] not configured: `proxxx perms` shells out via SSH")
     })?;
     let api: Arc<dyn crate::api::ProxmoxGateway> =
         Arc::clone(client) as Arc<dyn crate::api::ProxmoxGateway>;
@@ -584,7 +584,7 @@ pub async fn execute_perms(
         .chars()
         .any(|c| matches!(c, '`' | '$' | ';' | '&' | '|' | '\n' | '\r'))
     {
-        anyhow::bail!("userid contains shell metacharacters — refusing");
+        anyhow::bail!("userid contains shell metacharacters: refusing");
     }
     let cmd = format!(
         "pveum user permissions --output-format json -- {}",

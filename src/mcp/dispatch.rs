@@ -879,7 +879,7 @@ pub async fn exec_clone_with_cloudinit(
 ) -> Result<(u32, String, Value)> {
     let vmid = params.guest_id;
     if !matches!(gt, crate::api::types::GuestType::Qemu) {
-        anyhow::bail!("clone_with_cloudinit: VMID {vmid} is LXC — cloud-init is QEMU-only");
+        anyhow::bail!("clone_with_cloudinit: VMID {vmid} is LXC: cloud-init is QEMU-only");
     }
     let newid = if params.newid == 0 {
         client.next_free_vmid().await?

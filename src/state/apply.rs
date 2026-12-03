@@ -653,7 +653,7 @@ async fn modify_acl_for_decl<C: StateWriteView + ?Sized>(
         "group" => (None, Some(decl.ugid.as_str()), None),
         "token" => (None, None, Some(decl.ugid.as_str())),
         other => anyhow::bail!(
-            "ACL kind '{other}' not supported by `modify_acl` — expected user / group / token"
+            "ACL kind '{other}' not supported by `modify_acl`: expected user / group / token"
         ),
     };
     client
@@ -1407,7 +1407,7 @@ async fn apply_ha_rule_create<C: StateWriteView + ?Sized>(
     let decl: HaRuleDecl = decode(change.after.as_ref(), "HA rule")?;
     if decl.rule_type.is_empty() {
         anyhow::bail!(
-            "HA rule '{}' missing `type` — must be 'node-affinity' or 'resource-affinity'",
+            "HA rule '{}' missing `type`: must be 'node-affinity' or 'resource-affinity'",
             decl.rule
         );
     }
@@ -1430,7 +1430,7 @@ async fn apply_ha_rule_update<C: StateWriteView + ?Sized>(
             && before.rule_type != after.rule_type
         {
             anyhow::bail!(
-                "HA rule '{}' type change ({} -> {}) is not supported by PVE — \
+                "HA rule '{}' type change ({} -> {}) is not supported by PVE: \
                  delete + re-create the rule with the new type",
                 after.rule,
                 before.rule_type,
@@ -1483,7 +1483,7 @@ async fn apply_ha_rule_delete<C: StateWriteView + ?Sized>(
             if let Some(crate::api::ApiError::NotFound(_)) = e.downcast_ref() {
                 tracing::debug!(
                     rule = %decl.rule,
-                    "HA rule already absent — auto-purged by resource delete or external action; treating as success"
+                    "HA rule already absent: auto-purged by resource delete or external action; treating as success"
                 );
                 Ok(())
             } else {
@@ -1561,7 +1561,7 @@ async fn apply_ha_resource_create<C: StateWriteView + ?Sized>(
     let decl: HaResourceDecl = decode(change.after.as_ref(), "HA resource")?;
     if decl.sid.is_empty() || !decl.sid.contains(':') {
         anyhow::bail!(
-            "HA resource missing or malformed `sid` — expected `vm:<vmid>` or `ct:<vmid>`, got {:?}",
+            "HA resource missing or malformed `sid`: expected `vm:<vmid>` or `ct:<vmid>`, got {:?}",
             decl.sid
         );
     }
@@ -1615,7 +1615,7 @@ async fn apply_ha_resource_delete<C: StateWriteView + ?Sized>(
             if let Some(crate::api::ApiError::NotFound(_)) = e.downcast_ref() {
                 tracing::debug!(
                     sid = %decl.sid,
-                    "HA resource already absent — treating as successful idempotent delete"
+                    "HA resource already absent: treating as successful idempotent delete"
                 );
                 Ok(())
             } else {

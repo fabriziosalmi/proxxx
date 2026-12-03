@@ -186,7 +186,7 @@ fn parse_duration_secs(s: &str) -> Result<u64> {
     };
     let n: u64 = n_str
         .parse()
-        .map_err(|_| anyhow::anyhow!("invalid duration `{s}` — try `30s`, `5m`, `2h`, `1d`"))?;
+        .map_err(|_| anyhow::anyhow!("invalid duration `{s}`: try `30s`, `5m`, `2h`, `1d`"))?;
     Ok(n.saturating_mul(mult))
 }
 

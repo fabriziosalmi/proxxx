@@ -85,7 +85,7 @@ pub fn spawn_reload_on_sighup(handle: ConfigHandle, profile: Option<String>) {
         };
         loop {
             sighup.recv().await;
-            tracing::info!("config watcher: SIGHUP received — reloading config");
+            tracing::info!("config watcher: SIGHUP received: reloading config");
             reload_once(&handle, || crate::config::load_config(profile.as_deref())).await;
         }
     });

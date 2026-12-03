@@ -340,7 +340,7 @@ fn validate_identifier(name: &str, value: &str, require_realm: bool) -> Result<(
             || c.is_whitespace()
             || matches!(c, '`' | '$' | ';' | '&' | '|' | '\'' | '"' | '\\' | '!')
     }) {
-        anyhow::bail!("{name} contains forbidden shell or control characters — refusing");
+        anyhow::bail!("{name} contains forbidden shell or control characters: refusing");
     }
     Ok(())
 }
@@ -354,7 +354,7 @@ fn validate_acl_path(path: &str) -> Result<()> {
             || c.is_whitespace()
             || matches!(c, '`' | '$' | ';' | '&' | '|' | '\'' | '"' | '\\')
     }) {
-        anyhow::bail!("--acl-path contains forbidden shell or control characters — refusing");
+        anyhow::bail!("--acl-path contains forbidden shell or control characters: refusing");
     }
     Ok(())
 }
@@ -385,7 +385,7 @@ fn parse_token_list_stdout(raw_stdout: &mut String) -> Result<Vec<PveumTokenList
     raw_stdout.zeroize();
     res.map_err(|e| {
         anyhow::anyhow!(
-            "failed to parse JSON from `pveum user token list` (line {}, column {}) — \
+            "failed to parse JSON from `pveum user token list` (line {}, column {}): \
              raw stdout suppressed",
             e.line(),
             e.column()
@@ -401,7 +401,7 @@ fn parse_token_add_stdout(raw_stdout: &mut String) -> Result<SecretString> {
     raw_stdout.zeroize();
     let parsed = res.map_err(|e| {
         anyhow::anyhow!(
-            "failed to parse JSON from `pveum user token add` (line {}, column {}) — \
+            "failed to parse JSON from `pveum user token add` (line {}, column {}): \
              raw stdout suppressed to protect token secret",
             e.line(),
             e.column()
@@ -498,7 +498,7 @@ where
         .filter(|s| !s.is_empty())
         .ok_or_else(|| {
             anyhow::anyhow!(
-                "no `token_id` configured on profile '{profile_label}' — pass `--tokenid <id>` \
+                "no `token_id` configured on profile '{profile_label}': pass `--tokenid <id>` \
                  or set `token_id` in config.toml"
             )
         })?
@@ -763,14 +763,14 @@ pub async fn execute_token_bootstrap(
 
     let mut ssh_cfg = config.ssh.clone().ok_or_else(|| {
         anyhow::anyhow!(
-            "[profiles.{profile_label}.ssh] (or [defaults.ssh]) is not configured — \
+            "[profiles.{profile_label}.ssh] (or [defaults.ssh]) is not configured: \
              `proxxx token bootstrap` connects over SSH to run `pveum`"
         )
     })?;
 
     if HostKeyPolicy::from_str(&ssh_cfg.strict_host_key_checking) == HostKeyPolicy::Off {
         anyhow::bail!(
-            "refusing `token bootstrap` with `ssh.strict_host_key_checking = \"off\"` — \
+            "refusing `token bootstrap` with `ssh.strict_host_key_checking = \"off\"`: \
              host key verification (\"tofu\" or \"strict\") is mandatory when minting API tokens over SSH"
         );
     }

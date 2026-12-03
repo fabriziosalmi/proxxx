@@ -97,7 +97,7 @@ impl AuthMethod {
                 if body_snippet.is_empty() {
                     String::new()
                 } else {
-                    format!(" — {body_snippet}")
+                    format!(": {body_snippet}")
                 }
             );
         }

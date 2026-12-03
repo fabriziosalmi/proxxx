@@ -3589,7 +3589,7 @@ fn node_stopall_and_suspendall_refuse_without_yes_before_connecting() {
         );
         assert!(
             stderr.contains(&format!(
-                "node {subcmd} is destructive — re-run with --yes to confirm"
+                "node {subcmd} is destructive: re-run with --yes to confirm"
             )),
             "`node {subcmd} pve1` without `--yes` must mention `--yes`, got:\n{stderr}"
         );

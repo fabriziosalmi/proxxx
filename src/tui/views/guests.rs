@@ -112,7 +112,7 @@ fn draw_guest_table(f: &mut Frame, area: Rect, state: &AppState) {
             let detail = state.guests_fetch_errors.join("; ");
             let lines = vec![
                 Line::from(Span::styled(
-                    format!(" Access denied on {n} {noun} — token may lack VM.Audit scope"),
+                    format!(" Access denied on {n} {noun}: token may lack VM.Audit scope"),
                     Style::default().fg(Theme::WARNING),
                 )),
                 Line::from(Span::styled(

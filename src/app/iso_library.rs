@@ -192,7 +192,7 @@ pub const LIBRARY: &[IsoEntry] = &[
         )),
         content: "iso",
         size_mib: 60,
-        notes: "Minimal virt-optimised Alpine ISO. No cloud-init — manual setup.",
+        notes: "Minimal virt-optimised Alpine ISO. No cloud-init: manual setup.",
     },
     IsoEntry {
         id: "rocky-9-cloud",
