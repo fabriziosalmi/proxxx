@@ -581,12 +581,8 @@ pub async fn execute_backup_jobs(
                 .ok_or_else(|| anyhow::anyhow!("--raw expects KEY=VAL, got {spec:?}"))?;
             // Drop any typed entry under the same key.
             out.retain(|(ek, _)| *ek != k);
-            // Lifetime hack: leak the key so it's 'static — fine for
-            // CLI lifetime, this fn returns immediately into a one-
-            // shot dispatch. Avoids threading another lifetime through
-            // the entire CRUD signature.
-            let key_static: &'static str = Box::leak(k.to_string().into_boxed_str());
-            out.push((key_static, v.to_string()));
+            // `k` borrows from `raw`, which lives as long as the result.
+            out.push((k, v.to_string()));
         }
         Ok(out)
     }
