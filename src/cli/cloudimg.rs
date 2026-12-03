@@ -405,7 +405,7 @@ pub async fn execute_cloudimg(
         }
         CloudImgCommand::Download { id, node, storage } => {
             let entry = by_id(&id).with_context(|| {
-                format!("unknown template id `{id}` — run `proxxx template list` for the catalog")
+                format!("unknown template id `{id}`: run `proxxx template list` for the catalog")
             })?;
             // Always forward the pinned checksum + algorithm so PVE
             // verifies server-side and rejects on mismatch (or on a
@@ -458,7 +458,7 @@ pub async fn execute_cloudimg(
             output,
         } => {
             let entry = by_id(&id).with_context(|| {
-                format!("unknown template id `{id}` — run `proxxx cloud-img list` for the catalog")
+                format!("unknown template id `{id}`: run `proxxx cloud-img list` for the catalog")
             })?;
 
             // Read the SSH key file up front so a bad path fails before
@@ -505,7 +505,7 @@ pub async fn execute_cloudimg(
                     .context("waiting for image download")?;
                 if !st.is_success() {
                     anyhow::bail!(
-                        "image download task failed (status: {}) — check `proxxx tasks --node {node}`",
+                        "image download task failed (status: {}): check `proxxx tasks --node {node}`",
                         st.status
                     );
                 }
@@ -530,7 +530,7 @@ pub async fn execute_cloudimg(
                 .map(|(k, v)| (k.as_str(), v.as_str()))
                 .collect();
             eprintln!(
-                "→ creating VM {vmid} ({name}) — importing disk from {}…",
+                "→ creating VM {vmid} ({name}): importing disk from {}…",
                 spec.source_volid
             );
             let create_upid = client
@@ -542,7 +542,7 @@ pub async fn execute_cloudimg(
                 .context("waiting for VM create + disk import")?;
             if !st.is_success() {
                 anyhow::bail!(
-                    "VM create task failed (status: {}) — check `proxxx tasks --node {node}`",
+                    "VM create task failed (status: {}): check `proxxx tasks --node {node}`",
                     st.status
                 );
             }

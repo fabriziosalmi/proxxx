@@ -86,7 +86,7 @@ pub async fn fanout_ls(kind: FanoutKind, cli_secret: Option<&str>) -> Result<Vec
     let profiles = crate::config::list_profiles()?;
     if profiles.is_empty() {
         anyhow::bail!(
-            "no named profiles in config.toml — `--all-profiles` requires at least one \
+            "no named profiles in config.toml: `--all-profiles` requires at least one \
              `[profiles.NAME]` block (run `proxxx init` if this is a fresh setup)"
         );
     }

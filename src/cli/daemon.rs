@@ -255,7 +255,7 @@ async fn run_unified(
                     match crate::hitl::telegram::TelegramGateway::from_config(tg_cfg).await {
                         Ok(g) => Some(Arc::new(g)),
                         Err(e) => {
-                            eprintln!("proxxx daemon: reconcile Telegram alerts disabled — {e:#}");
+                            eprintln!("proxxx daemon: reconcile Telegram alerts disabled: {e:#}");
                             None
                         }
                     }
@@ -292,7 +292,7 @@ async fn run_unified(
     }
 
     eprintln!(
-        "proxxx daemon: started {} component(s) — {}. Send SIGTERM/SIGINT to stop.",
+        "proxxx daemon: started {} component(s): {}. Send SIGTERM/SIGINT to stop.",
         components.len(),
         components
             .iter()
@@ -339,7 +339,7 @@ async fn run_unified(
         let name = c.name;
         crate::util::spawn_traced::spawn_traced("daemon_component_watch", async move {
             let outcome = match c.handle.await {
-                Ok(Ok(())) => "returned Ok — a daemon loop should never finish".to_string(),
+                Ok(Ok(())) => "returned Ok: a daemon loop should never finish".to_string(),
                 Ok(Err(e)) => format!("returned error: {e:#}"),
                 Err(e) if e.is_cancelled() => {
                     // Our own abort during shutdown: not a fault, but the
@@ -546,10 +546,10 @@ async fn reconcile_loop(
                         if in_sync {
                             tracing::info!(profile = %profile_label, "reconcile: in sync");
                         } else {
-                            tracing::warn!(profile = %profile_label, "reconcile DRIFT — {summary}");
+                            tracing::warn!(profile = %profile_label, "reconcile DRIFT: {summary}");
                             if let Some(tg) = &telegram {
                                 let msg = format!(
-                                    "⚠️ proxxx reconcile — drift on `{profile_label}`\n{summary}"
+                                    "⚠️ proxxx reconcile: drift on `{profile_label}`\n{summary}"
                                 );
                                 if let Err(e) = tg.send_message(&msg).await {
                                     tracing::warn!("reconcile: Telegram send failed: {e:#}");
@@ -741,7 +741,7 @@ async fn run_auto_converge(
     if rec.converge_prune && !prune {
         tracing::warn!(
             profile = %profile_label,
-            "auto_converge: prune enabled without max_unmanned_changes — unmanned deletes HELD this \
+            "auto_converge: prune enabled without max_unmanned_changes: unmanned deletes HELD this \
              tick (unbounded mass-delete guard). Set `max_unmanned_changes` to enable unmanned prune."
         );
     }
@@ -780,12 +780,12 @@ async fn run_auto_converge(
         let cap = rec.max_unmanned_changes.unwrap_or(0);
         tracing::warn!(
             profile = %profile_label,
-            "auto_converge: {n} change(s) exceed max_unmanned_changes={cap} — needs HUMAN REVIEW, left for operator"
+            "auto_converge: {n} change(s) exceed max_unmanned_changes={cap}: needs HUMAN REVIEW, left for operator"
         );
         tg_alert(
             telegram,
             &format!(
-                "🛑 proxxx `{profile_label}`: {n} changes exceed max_unmanned_changes={cap} — \
+                "🛑 proxxx `{profile_label}`: {n} changes exceed max_unmanned_changes={cap}: \
                  auto-converge refused, needs human review."
             ),
         )
@@ -808,17 +808,17 @@ async fn run_auto_converge(
         Ok(report) => {
             let result = report.audit_result();
             if report.failed > 0 {
-                tracing::warn!(profile = %profile_label, "auto_converge: PARTIAL — {result}");
+                tracing::warn!(profile = %profile_label, "auto_converge: PARTIAL: {result}");
                 tg_alert(
                     telegram,
-                    &format!("⚠️ proxxx converge PARTIAL on `{profile_label}` — {result}"),
+                    &format!("⚠️ proxxx converge PARTIAL on `{profile_label}`: {result}"),
                 )
                 .await;
             } else if report.applied > 0 {
                 tracing::info!(profile = %profile_label, "auto_converge: {result}");
                 tg_alert(
                     telegram,
-                    &format!("✅ proxxx converged `{profile_label}` — {result}"),
+                    &format!("✅ proxxx converged `{profile_label}`: {result}"),
                 )
                 .await;
             }
@@ -832,12 +832,12 @@ async fn run_auto_converge(
             {
                 tracing::warn!(
                     profile = %profile_label,
-                    "auto_converge: drift needs HUMAN REVIEW (Severe risk) — left for operator"
+                    "auto_converge: drift needs HUMAN REVIEW (Severe risk): left for operator"
                 );
                 tg_alert(
                     telegram,
                     &format!(
-                        "🛑 proxxx `{profile_label}`: drift needs human review (Severe risk) — \
+                        "🛑 proxxx `{profile_label}`: drift needs human review (Severe risk): \
                          auto-converge refused. Run `reconcile converge --allow-risk` after review."
                     ),
                 )

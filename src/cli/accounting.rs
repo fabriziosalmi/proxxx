@@ -391,7 +391,7 @@ pub async fn execute_accounting(
             }
             if !per_guest_failures.is_empty() {
                 eprintln!(
-                    "\nnote: {} guest(s) had RRD fetch failures — totals are partial",
+                    "\nnote: {} guest(s) had RRD fetch failures: totals are partial",
                     per_guest_failures.len()
                 );
             }

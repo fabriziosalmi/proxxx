@@ -223,7 +223,7 @@ pub async fn execute_logs(
                 node
             };
             if nodes.is_empty() {
-                anyhow::bail!("no cluster nodes found — is the API reachable?");
+                anyhow::bail!("no cluster nodes found: is the API reachable?");
             }
 
             let cmd =

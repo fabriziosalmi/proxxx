@@ -64,7 +64,7 @@ fn open_db(path: &Path) -> anyhow::Result<Connection> {
                 .create(parent)
                 .map_err(|e| {
                     anyhow::anyhow!(
-                        "cannot create cache directory {}: {e} — check permissions",
+                        "cannot create cache directory {}: {e}: check permissions",
                         parent.display()
                     )
                 })?;
@@ -73,7 +73,7 @@ fn open_db(path: &Path) -> anyhow::Result<Connection> {
         {
             std::fs::create_dir_all(parent).map_err(|e| {
                 anyhow::anyhow!(
-                    "cannot create cache directory {}: {e} — check permissions",
+                    "cannot create cache directory {}: {e}: check permissions",
                     parent.display()
                 )
             })?;

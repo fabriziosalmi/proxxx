@@ -19,6 +19,7 @@ SemVer contract:
 ### Documentation
 
 - **`--help` is written for the person running proxxx.** Two global options carried "(audit 2026-09-09, #284)" and "(audit #283)" on all 263 help pages, and about twenty commands showed notes meant for reviewers: `search` said "Bug #4: was missing", `state` "tracked in epic #74", `accounting` "deferred to a follow-up", `node suspendall` a Rust type path, others issue numbers and "MVP". They are rewritten as plain descriptions of what the command does, and the 233 help lines with an em dash use a colon, a semicolon or parentheses. A test walks every page of the command tree and fails on an issue or audit reference, a bug or epic note, a Rust type path or an em dash.
+- **Text proxxx prints at run time has no em dash either, and `docs/reference/cli.md` follows.** Errors, prompts, TUI labels, Telegram replies and MCP tool descriptions used an em dash in 209 string literals; they now use a colon, a semicolon or parentheses, and the snapshot tree's placeholder and description separator use `-` and `·`. `tests/user_text_guard.rs` reads the non-test code of `src/` and fails on an em dash outside a comment. The 20 em dashes of the CLI reference are rewritten the same way.
 - The README and the architecture overview give the size of the PVE response types as ~3500 lines (it was ~3100) and the reducer's actions as ~75 (76 today).
 
 ## [0.19.1] - 2026-12-02

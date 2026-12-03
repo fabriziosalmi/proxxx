@@ -249,7 +249,7 @@ impl ClusterState {
                 if !seen.insert(k.to_string()) {
                     return Err(format!(
                         "`{family}` declares `{k}` more than once. Each entry in a \
-                         family must have a distinct identity — a duplicate is \
+                         family must have a distinct identity: a duplicate is \
                          silently discarded at diff time, so this is refused instead."
                     ));
                 }

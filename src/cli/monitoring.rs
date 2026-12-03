@@ -529,7 +529,7 @@ pub async fn execute_alerts(
             {
                 let initial_rules = config.read().await.alerts.clone().unwrap_or_default();
                 if initial_rules.is_empty() {
-                    anyhow::bail!("no [[alerts]] rules configured — nothing to watch");
+                    anyhow::bail!("no [[alerts]] rules configured: nothing to watch");
                 }
             }
             let http = reqwest::Client::builder()
@@ -566,7 +566,7 @@ pub async fn execute_alerts(
                     DedupCache::from_entries(rows)
                 }
                 Err(e) => {
-                    tracing::warn!("alert daemon: dedup cache load failed: {e:#} — starting empty");
+                    tracing::warn!("alert daemon: dedup cache load failed: {e:#}: starting empty");
                     DedupCache::default()
                 }
             };
@@ -585,7 +585,7 @@ pub async fn execute_alerts(
                             Ok(s) => s,
                             Err(e) => {
                                 tracing::warn!(
-                                    "snapshot fetch failed: {e:#} — retrying next tick"
+                                    "snapshot fetch failed: {e:#}: retrying next tick"
                                 );
                                 // #366: a shutdown during the sleep ends the loop.
                                 if !crate::util::shutdown::sleep_unless_shutdown(
@@ -604,7 +604,7 @@ pub async fn execute_alerts(
                         let rules = config.read().await.alerts.clone().unwrap_or_default();
                         if rules.is_empty() {
                             tracing::info!(
-                                "alert daemon: no rules in current config — idle tick"
+                                "alert daemon: no rules in current config: idle tick"
                             );
                             // #366: a shutdown during the sleep ends the loop.
                             if !crate::util::shutdown::sleep_unless_shutdown(

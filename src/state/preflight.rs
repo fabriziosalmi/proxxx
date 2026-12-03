@@ -221,23 +221,23 @@ impl StateRisk {
                 poolid,
                 member_count,
             } => format!(
-                "delete pool `{poolid}` — still has {member_count} members \
+                "delete pool `{poolid}`: still has {member_count} members \
                  (PVE will refuse with an opaque 500)"
             ),
             Self::AclDeleteRootRole { path, ugid, role } => format!(
-                "delete ACL grant on `{path}` for `{ugid}` (role `{role}`) — \
+                "delete ACL grant on `{path}` for `{ugid}` (role `{role}`): \
                  LOCK-OUT RISK if this was the last admin grant"
             ),
             Self::AclDeleteAuditor { path, ugid, role } => format!(
-                "delete ACL grant on `{path}` for `{ugid}` (role `{role}`) — \
+                "delete ACL grant on `{path}` for `{ugid}` (role `{role}`): \
                  you'll lose visibility from this principal"
             ),
             Self::StorageDeleteShared { storage } => format!(
-                "delete shared storage `{storage}` — live guests likely \
+                "delete shared storage `{storage}`: live guests likely \
                  depend on it"
             ),
             Self::StoragePropertyChange { storage, what } => format!(
-                "update storage `{storage}` — changing `{what}` may break \
+                "update storage `{storage}`: changing `{what}` may break \
                  running guests that rely on the current value"
             ),
             Self::AclPropagateFlip {
@@ -245,66 +245,66 @@ impl StateRisk {
                 ugid,
                 new_value,
             } => format!(
-                "ACL grant on `{path}` for `{ugid}`: propagate → {new_value} — \
+                "ACL grant on `{path}` for `{ugid}`: propagate → {new_value}: \
                  cascades to every descendant path"
             ),
             Self::BackupJobDelete { id } => format!(
-                "delete backup job `{id}` — the guests it covered will \
+                "delete backup job `{id}`: the guests it covered will \
                  silently stop being backed up"
             ),
-            Self::FirewallDisabled => "disable the cluster firewall (enable → false) — ALL \
+            Self::FirewallDisabled => "disable the cluster firewall (enable → false): ALL \
                  enforcement stops cluster-wide"
                 .to_string(),
             Self::FirewallPolicyLoosened { direction } => format!(
-                "loosen firewall {direction} default policy to ACCEPT — \
+                "loosen firewall {direction} default policy to ACCEPT: \
                  every unmatched packet in that direction now passes"
             ),
             Self::FirewallAliasDelete { name } => format!(
-                "delete firewall alias `{name}` — rules referencing \
+                "delete firewall alias `{name}`: rules referencing \
                  `+{name}` will break"
             ),
             Self::FirewallIpsetDelete { name } => format!(
-                "delete firewall IP set `{name}` — rules referencing \
+                "delete firewall IP set `{name}`: rules referencing \
                  `+{name}` will break"
             ),
             Self::FirewallGroupDelete { group } => format!(
-                "delete security group `{group}` — drops its rules \
+                "delete security group `{group}`: drops its rules \
                  (unrecoverable here) and breaks rules that reference it"
             ),
             Self::MappingPciDelete { id } => format!(
-                "delete PCI passthrough mapping `{id}` — any guest with \
+                "delete PCI passthrough mapping `{id}`: any guest with \
                  `hostpciN: mapping={id}` loses its device on next start and \
                  hard-fails migration; proxxx cannot see which guests reference it"
             ),
             Self::MappingUsbDelete { id } => format!(
-                "delete USB passthrough mapping `{id}` — any guest with \
+                "delete USB passthrough mapping `{id}`: any guest with \
                  `usbN: mapping={id}` loses its device; proxxx cannot see which \
                  guests reference it"
             ),
             Self::NotificationMatcherDelete { name } => format!(
-                "delete notification matcher `{name}` — events it matched \
+                "delete notification matcher `{name}`: events it matched \
                  will silently stop being routed"
             ),
             Self::HaRuleDelete { rule } => format!(
-                "delete HA rule `{rule}` — constrained resources revert to \
+                "delete HA rule `{rule}`: constrained resources revert to \
                  global HA defaults (no node preference, no affinity)"
             ),
             Self::HaRuleStrictChange { rule } => format!(
-                "node-affinity rule `{rule}` `strict` flag changed — CRM may \
+                "node-affinity rule `{rule}` `strict` flag changed: CRM may \
                  force-migrate every constrained guest within seconds"
             ),
             Self::HaResourceDelete { sid } => format!(
-                "delete HA resource `{sid}` — CRM stops restarting/relocating it; \
+                "delete HA resource `{sid}`: CRM stops restarting/relocating it; \
                  PVE's purge=1 default also auto-removes the SID from referencing \
                  rules (deleting rules that had only this resource)"
             ),
             Self::HaResourceStateChange { sid, before, after } => format!(
-                "HA resource `{sid}` state changed `{before}` → `{after}` — CRM \
+                "HA resource `{sid}` state changed `{before}` → `{after}`: CRM \
                  enforcement posture shifts (a move to disabled/ignored stops \
                  enforcement; a move to stopped keeps the guest stopped)"
             ),
             Self::BulkChangeCount { n } => {
-                format!("{n} changes in one apply — attention cost proportional")
+                format!("{n} changes in one apply: attention cost proportional")
             }
         }
     }

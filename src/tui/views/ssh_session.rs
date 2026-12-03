@@ -37,7 +37,7 @@ pub fn draw(f: &mut Frame, area: Rect, input: &SessionFrameInput) {
     };
 
     let hint = if input.finished {
-        " session ended — press Esc or Ctrl+] to return "
+        " session ended: press Esc or Ctrl+] to return "
     } else {
         " Ctrl+] to exit "
     };

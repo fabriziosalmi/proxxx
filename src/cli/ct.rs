@@ -117,7 +117,7 @@ pub async fn execute(
             require_non_empty_params(&params)?;
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Lxc) {
-                anyhow::bail!("VMID {vmid} is a QEMU VM — use `proxxx vm set` instead");
+                anyhow::bail!("VMID {vmid} is a QEMU VM: use `proxxx vm set` instead");
             }
             let task = client.update_guest_config(&node, vmid, gt, &params).await?;
             let requested: Vec<String> = params.iter().map(|(k, _)| k.clone()).collect();
@@ -139,7 +139,7 @@ pub async fn execute(
         CtCommand::RawSet { vmid, kvs } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Lxc) {
-                anyhow::bail!("VMID {vmid} is a QEMU VM — use `proxxx vm raw-set` instead");
+                anyhow::bail!("VMID {vmid} is a QEMU VM: use `proxxx vm raw-set` instead");
             }
             let params = parse_kv_pairs(&kvs)?;
             let task = client.update_guest_config(&node, vmid, gt, &params).await?;
@@ -163,7 +163,7 @@ pub async fn execute(
         CtCommand::Interfaces { vmid } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Lxc) {
-                anyhow::bail!("interfaces is LXC-only — vmid {vmid} is a QEMU VM (use `proxxx qga {vmid} net` instead)");
+                anyhow::bail!("interfaces is LXC-only: vmid {vmid} is a QEMU VM (use `proxxx qga {vmid} net` instead)");
             }
             let ifaces = client.list_lxc_interfaces(&node, vmid).await?;
             Ok((

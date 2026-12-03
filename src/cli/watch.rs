@@ -57,7 +57,7 @@ async fn watch_until(
 
     while !met {
         if Instant::now() >= deadline {
-            anyhow::bail!("watch timed out after {timeout}s — condition not met: {until}");
+            anyhow::bail!("watch timed out after {timeout}s: condition not met: {until}");
         }
         sleep(Duration::from_secs(2)).await;
 

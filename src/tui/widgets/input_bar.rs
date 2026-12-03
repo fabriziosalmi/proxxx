@@ -17,7 +17,7 @@ pub fn draw_input_bar(f: &mut Frame, area: Rect, mode: &AppMode, query: &str) {
         AppMode::InputTag => ("tag: ", " Select By Tag ", false),
         AppMode::SshPassphrase { .. } => (
             "passphrase: ",
-            " Unlock SSH key — Enter to connect, Esc to cancel ",
+            " Unlock SSH key: Enter to connect, Esc to cancel ",
             true,
         ),
         _ => return,

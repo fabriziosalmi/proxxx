@@ -59,7 +59,7 @@ pub(crate) fn reject_path_traversal(path: &str) -> Result<()> {
         .any(|seg| seg == ".." || seg == ".");
     if suspicious {
         anyhow::bail!(
-            "refusing request path containing a relative segment: {path:?} — \
+            "refusing request path containing a relative segment: {path:?}: \
              a path component was built from an unencoded caller-supplied value"
         );
     }
@@ -220,7 +220,7 @@ pub(crate) async fn resolve_tofu_verifier(
         // programmatically — still not a reason to run unpinned.
         anyhow::bail!(
             "tls_pin_mode = {:?} is not recognised (expected \"tofu\", or omit the \
-             key for no pinning) — refusing to connect rather than silently \
+             key for no pinning): refusing to connect rather than silently \
              skipping certificate pinning",
             config.tls_pin_mode
         );
@@ -239,10 +239,7 @@ pub(crate) async fn resolve_tofu_verifier(
             crate::api::tls_pin::PinnedLeafVerifier::from_der(&der, &config.url, path),
         )));
     }
-    info!(
-        "TOFU: no pinned cert for {} — probing leaf cert",
-        config.url
-    );
+    info!("TOFU: no pinned cert for {}: probing leaf cert", config.url);
     let der = crate::api::tls_pin::probe_leaf_cert(&config.url)
         .await
         .with_context(|| format!("TOFU probe for {}", config.url))?;
@@ -518,7 +515,7 @@ impl PxClient {
                         && self.max_attempts > 1
                     {
                         auth_retry_done = true;
-                        warn!("401 from {path} — forcing auth refresh and retrying once");
+                        warn!("401 from {path}: forcing auth refresh and retrying once");
                         if let Err(e) = self.force_reauth().await {
                             warn!("force re-auth failed: {e:#}");
                             return Ok(resp);
@@ -1625,7 +1622,7 @@ impl ProxmoxGateway for PxClient {
                 .map_err(|_| {
                     anyhow::anyhow!(
                         "QEMU guest agent on guest {vmid} did not respond within {QGA_EXEC_TIMEOUT:?} \
-                         — agent likely wedged (kernel hang, Windows update, or QGA not installed)"
+                        : agent likely wedged (kernel hang, Windows update, or QGA not installed)"
                     )
                 })??;
                 let pid = exec_resp.data.pid;
@@ -1643,7 +1640,7 @@ impl ProxmoxGateway for PxClient {
                     if tokio::time::Instant::now() >= deadline {
                         anyhow::bail!(
                             "QEMU guest agent exec on guest {vmid} (pid {pid}) did not \
-                             complete within {QGA_EXEC_TIMEOUT:?} — command still running, abandoning poll"
+                             complete within {QGA_EXEC_TIMEOUT:?}: command still running, abandoning poll"
                         );
                     }
                     let status_resp: ApiResponse<AgentExecStatusResponse> =
@@ -4162,7 +4159,7 @@ impl ProxmoxGateway for PxClient {
                 anyhow::anyhow!(
                     "move_disk for {disk} → {target_storage}: target storage does not \
                      support live migration. Stop guest {vmid} (`proxxx stop {vmid}`) and \
-                     retry — offline migration usually works."
+                     retry: offline migration usually works."
                 )
             } else if s.contains("storage") && s.contains("not available") {
                 anyhow::anyhow!(

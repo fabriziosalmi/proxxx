@@ -81,7 +81,7 @@ pub async fn fleet_fetch_all(
         Ok(_) => {
             let _ = tx
                 .send(FleetDataMsg::FatalError(
-                    "no named profiles in config.toml — fleet view requires at least one \
+                    "no named profiles in config.toml: fleet view requires at least one \
                      [profiles.NAME] block (run `proxxx init` for a fresh setup)"
                         .into(),
                 ))

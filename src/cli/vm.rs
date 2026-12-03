@@ -86,7 +86,7 @@ pub async fn apply_cloudinit_and_regen(
 ) -> Result<Value> {
     use crate::api::types::GuestType;
     if !matches!(gt, GuestType::Qemu) {
-        anyhow::bail!("cloud-init is QEMU-only — VMID {vmid} is an LXC container");
+        anyhow::bail!("cloud-init is QEMU-only: VMID {vmid} is an LXC container");
     }
     let params = profile.to_params()?;
     if params.is_empty() {
@@ -414,7 +414,7 @@ pub async fn execute_vm(
             require_non_empty_params(&params)?;
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Qemu) {
-                anyhow::bail!("VMID {vmid} is an LXC container — use `proxxx ct set` instead");
+                anyhow::bail!("VMID {vmid} is an LXC container: use `proxxx ct set` instead");
             }
             let task = client.update_guest_config(&node, vmid, gt, &params).await?;
             let requested: Vec<String> = params.iter().map(|(k, _)| k.clone()).collect();
@@ -436,7 +436,7 @@ pub async fn execute_vm(
         VmCommand::RawSet { vmid, kvs } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Qemu) {
-                anyhow::bail!("VMID {vmid} is an LXC container — use `proxxx ct raw-set` instead");
+                anyhow::bail!("VMID {vmid} is an LXC container: use `proxxx ct raw-set` instead");
             }
             let params = parse_kv_pairs(&kvs)?;
             let task = client.update_guest_config(&node, vmid, gt, &params).await?;
@@ -461,7 +461,7 @@ pub async fn execute_vm(
         VmCommand::Sendkey { vmid, key } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, crate::api::types::GuestType::Qemu) {
-                anyhow::bail!("sendkey is QEMU-only — vmid {vmid} is an LXC");
+                anyhow::bail!("sendkey is QEMU-only: vmid {vmid} is an LXC");
             }
             client.send_qemu_key(&node, vmid, &key).await?;
             Ok((
@@ -477,10 +477,10 @@ pub async fn execute_vm(
         } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, crate::api::types::GuestType::Qemu) {
-                anyhow::bail!("unlink is QEMU-only — vmid {vmid} is an LXC");
+                anyhow::bail!("unlink is QEMU-only: vmid {vmid} is an LXC");
             }
             if force && !yes {
-                anyhow::bail!("--force deletes the underlying volume — pass --yes to confirm");
+                anyhow::bail!("--force deletes the underlying volume: pass --yes to confirm");
             }
             client.unlink_qemu_disk(&node, vmid, &idlist, force).await?;
             Ok((
@@ -494,7 +494,7 @@ pub async fn execute_vm(
         VmCommand::CloudinitDump { vmid, kind } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, crate::api::types::GuestType::Qemu) {
-                anyhow::bail!("cloudinit-dump is QEMU-only — vmid {vmid} is an LXC");
+                anyhow::bail!("cloudinit-dump is QEMU-only: vmid {vmid} is an LXC");
             }
             let content = client.dump_qemu_cloudinit(&node, vmid, &kind).await?;
             Ok((
@@ -606,7 +606,7 @@ pub async fn execute_cloudinit(
             require_non_empty_params(&params)?;
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Qemu) {
-                anyhow::bail!("cloud-init is QEMU-only — VMID {vmid} is an LXC container");
+                anyhow::bail!("cloud-init is QEMU-only: VMID {vmid} is an LXC container");
             }
             let task = client.update_guest_config(&node, vmid, gt, &params).await?;
             let requested: Vec<String> = params.iter().map(|(k, _)| k.clone()).collect();
@@ -629,7 +629,7 @@ pub async fn execute_cloudinit(
         CloudinitCommand::Regen { vmid } => {
             let (node, gt) = find_guest(client, vmid).await?;
             if !matches!(gt, GuestType::Qemu) {
-                anyhow::bail!("cloud-init is QEMU-only — VMID {vmid} is an LXC container");
+                anyhow::bail!("cloud-init is QEMU-only: VMID {vmid} is an LXC container");
             }
             let task = client.regenerate_cloudinit(&node, vmid).await?;
             Ok((
@@ -771,7 +771,7 @@ pub async fn execute_snapshot(
 /// `proxxx exec`, which is QEMU only too (audit #385).
 fn qga_on_lxc_message(vmid: u32, node: &str) -> String {
     format!(
-        "qga commands require QEMU — vmid {vmid} is an LXC, which has no guest agent. \
+        "qga commands require QEMU: vmid {vmid} is an LXC, which has no guest agent. \
          `proxxx ct interfaces {vmid}` lists its network interfaces; \
          `proxxx serial {vmid} --node {node}` or `proxxx ssh {vmid}` opens a shell in it"
     )

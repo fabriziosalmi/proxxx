@@ -120,12 +120,12 @@ impl PbsClient {
             // operator most often trips on.
             let err = match status {
                 reqwest::StatusCode::UNAUTHORIZED => ApiError::Unauthorized(format!(
-                    "PBS {path}: authentication failed (401) — check token_id / token_secret. \
+                    "PBS {path}: authentication failed (401): check token_id / token_secret. \
                      PBS token format uses a COLON: `PBSAPIToken=user@pbs!tokenid:secret` \
                      (PVE uses `=` in the same spot; the two are not interchangeable). {body}"
                 )),
                 reqwest::StatusCode::FORBIDDEN => ApiError::Forbidden(format!(
-                    "PBS {path}: 403 Forbidden — the token may lack 'Datastore.Audit' on the \
+                    "PBS {path}: 403 Forbidden: the token may lack 'Datastore.Audit' on the \
                      target datastore. {body}"
                 )),
                 _ => ApiError::from_status(status, path, body),

@@ -130,7 +130,7 @@ fn draw_header(f: &mut Frame, area: Rect, state: &AppState) {
     }
     lines.push(Line::from(node_spans));
     lines.push(Line::from(Span::styled(
-        " (* = local node — the one proxxx is connected to)",
+        " (* = local node: the one proxxx is connected to)",
         Style::default().fg(Theme::TEXT_DIM),
     )));
 
@@ -172,7 +172,7 @@ fn draw_ha(f: &mut Frame, area: Rect, state: &AppState) {
                 (true, true) => "restricted+nofallback",
                 (true, false) => "restricted",
                 (false, true) => "nofallback",
-                (false, false) => "—",
+                (false, false) => "-",
             };
             Row::new(vec![g.name.clone(), summary, flags.to_string()])
         })
@@ -234,7 +234,7 @@ fn draw_ha(f: &mut Frame, area: Rect, state: &AppState) {
                         restricted: false,
                         chosen: None,
                     } => "stuck (cluster down)".to_string(),
-                    FailoverPreview::NotAffected => "—".to_string(),
+                    FailoverPreview::NotAffected => "-".to_string(),
                 }
             };
             Row::new(vec![

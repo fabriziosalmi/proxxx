@@ -80,7 +80,7 @@ fn map_rejection_to_outcome(
         CallbackRejection::MissingData => CallbackOutcome::NotACallback,
         CallbackRejection::Unsigned { data } => {
             warn!(
-                "HITL callback without HMAC tag — refused (v0.1.22+ requires \
+                "HITL callback without HMAC tag: refused (v0.1.22+ requires \
                  signed callbacks; restart your HITL daemon to mint a fresh \
                  keyboard): {data}"
             );
@@ -92,14 +92,14 @@ fn map_rejection_to_outcome(
         }
         CallbackRejection::MissingChat => {
             warn!(
-                "HITL callback without originating chat (configured chat is {}) — refused",
+                "HITL callback without originating chat (configured chat is {}): refused",
                 tg_gateway.chat_id()
             );
             CallbackOutcome::WrongChat { chat_id: 0 }
         }
         CallbackRejection::WrongChat { chat_id } => {
             warn!(
-                "HITL callback from chat {} but configured chat is {} — refused",
+                "HITL callback from chat {} but configured chat is {}: refused",
                 chat_id,
                 tg_gateway.chat_id()
             );
@@ -109,7 +109,7 @@ fn map_rejection_to_outcome(
             warn!(
                 "HITL callback from user {} refused: no `allowed_approvers` configured. \
                  Add the approving Telegram user ids to the profile's [telegram] section \
-                 (numeric ids, e.g. from @userinfobot) — proxxx will not act on an \
+                 (numeric ids, e.g. from @userinfobot): proxxx will not act on an \
                  unauthenticated approval.",
                 user_id
             );
@@ -117,7 +117,7 @@ fn map_rejection_to_outcome(
         }
         CallbackRejection::UnauthorizedApprover { user_id } => {
             warn!(
-                "HITL callback from unauthorised user {} (@{}) — refused",
+                "HITL callback from unauthorised user {} (@{}): refused",
                 user_id,
                 username.unwrap_or("?")
             );
@@ -125,7 +125,7 @@ fn map_rejection_to_outcome(
         }
         CallbackRejection::LegacyFormat { data } => {
             warn!(
-                "HITL callback uses legacy 3/4-segment format — refused (#341 requires \
+                "HITL callback uses legacy 3/4-segment format: refused (#341 requires \
                  store-backed <decision>:<id> callbacks): {data}"
             );
             CallbackOutcome::InvalidFormat { data }
@@ -200,7 +200,7 @@ pub async fn handle_callback_update(
         StoreOutcome::Expired { request } => {
             warn!("HITL callback for expired request id: {}", request.id);
             let _ = tg_gateway
-                .answer_callback(&cb.id, "⏰ Request expired — request again")
+                .answer_callback(&cb.id, "⏰ Request expired: request again")
                 .await;
             edit_status(
                 &request.action,
@@ -238,9 +238,9 @@ pub async fn handle_callback_update(
         } => {
             let vmid = request.vmid.unwrap_or(0);
             let note = if duplicate {
-                format!("You already approved — {have}/{need}")
+                format!("You already approved: {have}/{need}")
             } else {
-                format!("Recorded — {have}/{need} approvals")
+                format!("Recorded: {have}/{need} approvals")
             };
             info!("HITL quorum not yet met for {}: {have}/{need}", request.id);
             let _ = tg_gateway.answer_callback(&cb.id, &note).await;
@@ -423,7 +423,7 @@ pub async fn handle_callback_update(
             edit_status(
                 action,
                 effective_vmid,
-                &format!("✅ Done — {upid}"),
+                &format!("✅ Done: {upid}"),
                 &user_label,
             )
             .await;
@@ -1007,13 +1007,13 @@ impl CallbackRejection {
     pub const fn answer_text(&self) -> Option<&'static str> {
         match self {
             Self::MissingData => None,
-            Self::Unsigned { .. } => Some("❌ Unsigned callback refused — daemon upgrade needed"),
+            Self::Unsigned { .. } => Some("❌ Unsigned callback refused: daemon upgrade needed"),
             Self::InvalidSignature { .. } => Some("❌ Signature verification failed"),
-            Self::MissingChat | Self::WrongChat { .. } => Some("❌ Wrong chat — refused"),
+            Self::MissingChat | Self::WrongChat { .. } => Some("❌ Wrong chat: refused"),
             Self::NoApproversConfigured { .. } => {
-                Some("❌ No approver allowlist configured — refused. See `allowed_approvers`.")
+                Some("❌ No approver allowlist configured: refused. See `allowed_approvers`.")
             }
-            Self::UnauthorizedApprover { .. } => Some("❌ Not an authorised approver — refused"),
+            Self::UnauthorizedApprover { .. } => Some("❌ Not an authorised approver: refused"),
             Self::LegacyFormat { .. } => {
                 Some("⚠️ This approval button is from an older proxxx, request again")
             }

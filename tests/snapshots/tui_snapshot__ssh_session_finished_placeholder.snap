@@ -1,6 +1,6 @@
 ---
 source: tests/tui_snapshot.rs
-assertion_line: 397
+assertion_line: 524
 expression: dump
 ---
 ┌ ssh: vmid 100 ───────────────────────────────────────────────────────────────┐
@@ -14,4 +14,4 @@ expression: dump
 │                                                                              │
 │                                                                              │
 │                                                                              │
-└ session ended — press Esc or Ctrl+] to return ───────────────────────────────┘
+└ session ended: press Esc or Ctrl+] to return ────────────────────────────────┘

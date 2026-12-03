@@ -90,7 +90,7 @@ pub const RULES: &[UpgradeRule] = &[
         target: "9",
         severity: Severity::Block,
         component: "node",
-        description: "Node running pre-9.x PVE — upgrade in place is required before \
+        description: "Node running pre-9.x PVE: upgrade in place is required before \
                       target 9.x features (state apply, new firewall syntax) work.",
         remediation: "1. `apt update && apt full-upgrade` on each node. \
                       2. Reboot one node at a time (drain HA-managed guests first). \
@@ -101,7 +101,7 @@ pub const RULES: &[UpgradeRule] = &[
         target: "9",
         severity: Severity::Warn,
         component: "config",
-        description: "Config has `verify_tls = false` — PVE 9.x ships stricter TLS \
+        description: "Config has `verify_tls = false`: PVE 9.x ships stricter TLS \
                       defaults; consider rotating to a proper certificate before \
                       upgrade so you don't lose the option to enable verification.",
         remediation: "1. Install a real cert on every pveproxy (Let's Encrypt or \
@@ -114,10 +114,10 @@ pub const RULES: &[UpgradeRule] = &[
         target: "9",
         severity: Severity::Info,
         component: "feature",
-        description: "PVE 9.x adds the cluster-firewall syntax `direction = forward` — \
+        description: "PVE 9.x adds the cluster-firewall syntax `direction = forward`: \
                       proxxx's state-apply layer (`proxxx state apply`) handles this \
                       natively from the export side. No action needed for current users.",
-        remediation: "No action — informational. Operators upgrading from `proxxx ≤ 0.1.x` \
+        remediation: "No action: informational. Operators upgrading from `proxxx ≤ 0.1.x` \
                       should re-export firewall state after upgrade.",
         reference: "",
     },

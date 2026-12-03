@@ -132,7 +132,7 @@ impl ApiError {
     ) -> Self {
         if idempotency.is_mutation() && matches!(status.as_u16(), 502..=504) {
             return Self::RateLimited(format!(
-                "{path} {status}: {body} (mutation was not retried; PVE may still have executed it — check `proxxx tasks` or the PVE task log before retrying)"
+                "{path} {status}: {body} (mutation was not retried; PVE may still have executed it: check `proxxx tasks` or the PVE task log before retrying)"
             ));
         }
         Self::from_status(status, path, body)
@@ -182,7 +182,7 @@ impl ApiError {
     ) -> Self {
         if idempotency.is_mutation() && err.is_timeout() {
             return Self::Transport(format!(
-                "{context}: {} (mutation was not retried after timeout; PVE may still have executed it — check `proxxx tasks` or the PVE task log before retrying)",
+                "{context}: {} (mutation was not retried after timeout; PVE may still have executed it: check `proxxx tasks` or the PVE task log before retrying)",
                 Self::format_error_chain(err)
             ));
         }
@@ -255,7 +255,7 @@ impl ApiError {
     pub fn actionable_hint(&self) -> &'static str {
         match self {
             Self::Unauthorized(_) => {
-                "credentials rejected — re-run `proxxx init --interactive` to rotate the token, \
+                "credentials rejected: re-run `proxxx init --interactive` to rotate the token, \
                  or verify $PROXXX_TOKEN_SECRET matches the live secret in PVE \
                  (`pveum user token list <user>`)"
             }
@@ -268,57 +268,57 @@ impl ApiError {
                  that logs in as root@pam with a password"
             }
             Self::Forbidden(_) => {
-                "token is valid but lacks the privilege for this op — inspect the ACL with \
+                "token is valid but lacks the privilege for this op: inspect the ACL with \
                  `proxxx access acl` and grant the needed role on the affected path; \
                  `proxxx perms <user> --node <node>` shows effective rights"
             }
             Self::NotFound(_) => {
-                "the resource doesn't exist on the cluster — it may have been deleted, \
+                "the resource doesn't exist on the cluster: it may have been deleted, \
                  renamed, or the vmid/storage/node name is wrong (try `proxxx ls guests` / \
                  `proxxx ls nodes` to enumerate)"
             }
             Self::RateLimited(msg) => {
                 if msg.contains("may still have executed") {
-                    "mutating request failed with 502/503/504 — proxxx did not retry to avoid \
+                    "mutating request failed with 502/503/504: proxxx did not retry to avoid \
                      duplicate execution; PVE may still have executed the mutation, so check \
                      `proxxx tasks` or the PVE task log before retrying"
                 } else {
-                    "PVE returned 429/502/503/504 after proxxx's retry budget was exhausted — \
+                    "PVE returned 429/502/503/504 after proxxx's retry budget was exhausted: \
                      the cluster is overloaded; back off 30 s and retry, or check pveproxy \
                      load on the affected node"
                 }
             }
             Self::StorageHang(_) => {
-                "PVE emitted a 59x status — a node's upstream service is hung, typically \
+                "PVE emitted a 59x status: a node's upstream service is hung, typically \
                  pvestatd or an NFS-backed storage; `proxxx ls nodes` shows which one is \
                  stale (uptime / last-seen vs the others)"
             }
             Self::Transport(msg) => {
                 if msg.contains("may still have executed") {
-                    "mutating request timed out after being sent — proxxx did not retry to avoid \
+                    "mutating request timed out after being sent: proxxx did not retry to avoid \
                      duplicate execution; PVE may still have executed the mutation, so check \
                      `proxxx tasks` or the PVE task log before retrying"
                 } else {
-                    "network or TLS failure reaching the PVE URL — verify connectivity \
+                    "network or TLS failure reaching the PVE URL: verify connectivity \
                      (`curl --cacert ... <url>/api2/json/version`), check that `verify_tls` \
                      in your profile matches the cluster's cert posture, and confirm DNS"
                 }
             }
             Self::Parse { .. } => {
-                "proxxx couldn't parse a PVE response as the expected JSON shape — likely \
+                "proxxx couldn't parse a PVE response as the expected JSON shape: likely \
                  schema drift between proxxx and your PVE version; re-run with \
                  `RUST_LOG=proxxx=debug` to log the failing request and file a bug with \
                  the `proxxx pve-version` output"
             }
             Self::PayloadTooLarge(_) => {
-                "PVE response exceeded proxxx's 32 MiB cap — proxxx refuses to parse \
+                "PVE response exceeded proxxx's 32 MiB cap: proxxx refuses to parse \
                  partial JSON; this typically means a node is emitting garbage (broken \
                  upstream, hostile proxy, or a runaway log endpoint)"
             }
             // PVE answers a missing guest config, snapshot or storage with a
             // 500 "... does not exist", not a 404 (audit #385).
             Self::Other { body, .. } if body.contains("does not exist") => {
-                "PVE says the object does not exist — it may have been deleted or renamed, \
+                "PVE says the object does not exist: it may have been deleted or renamed, \
                  or the vmid/snapshot/storage name is wrong (`proxxx ls guests` and \
                  `proxxx ls storage` enumerate guests and storage)"
             }

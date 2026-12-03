@@ -468,9 +468,9 @@ impl Renderer for TtyRenderer {
     fn finish(&mut self, status: &TaskStatus) {
         let outcome = status.exitstatus.as_deref().unwrap_or("(no exitstatus)");
         let line = if status.is_success() {
-            format!("migration complete — {outcome}")
+            format!("migration complete: {outcome}")
         } else {
-            format!("migration failed — {outcome}")
+            format!("migration failed: {outcome}")
         };
         self.print_log_line(&line);
     }

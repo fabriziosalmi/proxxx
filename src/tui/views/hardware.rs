@@ -90,7 +90,7 @@ fn draw_pci_table(f: &mut Frame, area: Rect, state: &AppState) {
         .into_iter()
         .map(|row| {
             let assigned_label = if row.assigned_to.is_empty() {
-                "—".to_string()
+                "-".to_string()
             } else {
                 row.assigned_to
                     .iter()
@@ -105,7 +105,7 @@ fn draw_pci_table(f: &mut Frame, area: Rect, state: &AppState) {
                 }
                 s
             } else {
-                "—".into()
+                "-".into()
             };
             let mdev = if row.device.mdev { "mdev" } else { "" };
             let style = if !row.assigned_to.is_empty() {
@@ -201,7 +201,7 @@ fn draw_conflicts(f: &mut Frame, area: Rect, state: &AppState) {
                             .add_modifier(Modifier::BOLD),
                     ),
                     Span::raw(format!(
-                        "group {group} split across guests — kernel will refuse passthrough"
+                        "group {group} split across guests: kernel will refuse passthrough"
                     )),
                 ]));
                 for (addr, vmid) in members {

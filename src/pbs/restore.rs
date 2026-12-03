@@ -133,7 +133,7 @@ where
         anyhow::anyhow!(
             "proxmox-backup-client not found in PATH. Install the PBS client \
              (e.g. apt install proxmox-backup-client) and retry. \
-             Note: macOS / Windows clients aren't packaged upstream — use a Linux host."
+             Note: macOS / Windows clients aren't packaged upstream: use a Linux host."
         )
     })?;
 
@@ -190,11 +190,11 @@ where
     let stdout = child
         .stdout
         .take()
-        .ok_or_else(|| anyhow::anyhow!("child stdout pipe missing — internal bug"))?;
+        .ok_or_else(|| anyhow::anyhow!("child stdout pipe missing: internal bug"))?;
     let stderr = child
         .stderr
         .take()
-        .ok_or_else(|| anyhow::anyhow!("child stderr pipe missing — internal bug"))?;
+        .ok_or_else(|| anyhow::anyhow!("child stderr pipe missing: internal bug"))?;
 
     let mut last_lines: Vec<String> = Vec::with_capacity(50);
 
@@ -212,10 +212,10 @@ where
             biased; // prefer signals over output reads
             sig = tokio::signal::ctrl_c() => {
                 if sig.is_ok() {
-                    on_line("(received Ctrl+C — killing proxmox-backup-client)");
+                    on_line("(received Ctrl+C: killing proxmox-backup-client)");
                     push_capped(
                         &mut last_lines,
-                        "(received Ctrl+C — killing proxmox-backup-client)".into(),
+                        "(received Ctrl+C: killing proxmox-backup-client)".into(),
                         50,
                     );
                     let _ = child.kill().await;
@@ -238,7 +238,7 @@ where
                         // below would then deadlock forever. tokio's
                         // `Lines` advances past the offending bytes, so
                         // continuing eventually reaches Ok(None)/EOF.
-                        warn!("restore stdout read error: {e:#} — continuing to drain");
+                        warn!("restore stdout read error: {e:#}: continuing to drain");
                     }
                 }
             }
@@ -251,7 +251,7 @@ where
                     Ok(None) => {}
                     Err(e) => {
                         // Same drain-or-deadlock invariant as stdout.
-                        warn!("restore stderr read error: {e:#} — continuing to drain");
+                        warn!("restore stderr read error: {e:#}: continuing to drain");
                     }
                 }
             }

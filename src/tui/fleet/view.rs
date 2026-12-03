@@ -212,7 +212,7 @@ fn draw_guests(f: &mut Frame, area: Rect, state: &FleetState) {
 
     let scope = match state.focus {
         FleetFocus::SelectedCluster => state.clusters.get(state.selected_index).map_or_else(
-            || "—".to_string(),
+            || "-".to_string(),
             |c| sanitize_display(&c.profile).into_owned(),
         ),
         FleetFocus::AllGuests => "all fleet".to_string(),

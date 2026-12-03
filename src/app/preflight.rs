@@ -168,17 +168,17 @@ impl Risk {
     pub fn describe(&self) -> String {
         match self {
             Self::Locked { reason } => {
-                format!("guest holds a sticky PVE lock: '{reason}' — destructive op will collide")
+                format!("guest holds a sticky PVE lock: '{reason}': destructive op will collide")
             }
             Self::HaManaged { state } => format!(
-                "HA-managed (CRM state '{state}') — direct ops bypass the CRM and \
+                "HA-managed (CRM state '{state}'): direct ops bypass the CRM and \
                  will be undone within 5–30s; route through /cluster/ha/resources instead"
             ),
             Self::Running { uptime_secs } => {
                 format!("guest is running (uptime {})", format_uptime(*uptime_secs))
             }
             Self::LongUptime { days } => {
-                format!("long uptime ({days}d) — likely a production workhorse")
+                format!("long uptime ({days}d): likely a production workhorse")
             }
             Self::TaggedProd { tag } => {
                 format!("tagged '{tag}' in PVE inventory")
@@ -186,34 +186,34 @@ impl Risk {
             Self::ActiveNetTraffic { avg_bps } => {
                 let kbps = *avg_bps / 1024;
                 format!(
-                    "active network traffic ({kbps} KB/s avg since boot) — \
+                    "active network traffic ({kbps} KB/s avg since boot): \
                      likely serving production workload"
                 )
             }
             Self::ListeningOnService { port, name } => format!(
-                "guest is listening on TCP {port} ({name}) — \
+                "guest is listening on TCP {port} ({name}): \
                  likely a production service"
             ),
             Self::DeepCheckSkipped { reason } => format!(
-                "deep risk check skipped — {reason} (cheap risks above are still authoritative)"
+                "deep risk check skipped: {reason} (cheap risks above are still authoritative)"
             ),
             Self::HasManySnapshots { count } => format!(
-                "{count} snapshots on this guest — destroy wipes them all, and \
+                "{count} snapshots on this guest: destroy wipes them all, and \
                  long snapshot chains slow QCOW2/ZFS reads"
             ),
             Self::BackupAgeWarning { age_hours } => {
                 if *age_hours < 48 {
-                    format!("most recent backup is {age_hours}h old — recent state will be lost")
+                    format!("most recent backup is {age_hours}h old: recent state will be lost")
                 } else {
                     let days = *age_hours / 24;
                     format!(
-                        "most recent backup is {days}d old ({age_hours}h) — \
+                        "most recent backup is {days}d old ({age_hours}h): \
                          destroying the guest loses everything since"
                     )
                 }
             }
             Self::NoBackupFound => "no backup found on any backup-content storage of \
-                this node — destroying the guest is irreversible"
+                this node: destroying the guest is irreversible"
                 .to_string(),
         }
     }
@@ -352,7 +352,7 @@ pub async fn assess_deep_with(
                     Some(age_hours) if age_hours > BACKUP_STALE_HOURS => {
                         risks.push((Risk::BackupAgeWarning { age_hours }, RiskLevel::Warning));
                     }
-                    Some(_) => { /* fresh — no risk */ }
+                    Some(_) => { /* fresh: no risk */ }
                     None => {
                         risks.push((Risk::NoBackupFound, RiskLevel::Notice));
                     }
@@ -404,7 +404,7 @@ pub async fn assess_deep_with(
     if matches!(guest.guest_type, GuestType::Lxc) {
         risks.push((
             Risk::DeepCheckSkipped {
-                reason: "LXC has no QGA — listening-port probe unavailable; \
+                reason: "LXC has no QGA: listening-port probe unavailable; \
                      use SSH inside the container if you need it"
                     .to_string(),
             },
@@ -444,7 +444,7 @@ pub async fn assess_deep_with(
         risks.push((
             Risk::DeepCheckSkipped {
                 reason: format!(
-                    "QGA exec returned exit={} stdout_bytes={} — `ss` and `netstat` both failed",
+                    "QGA exec returned exit={} stdout_bytes={}: `ss` and `netstat` both failed",
                     result.exit_code,
                     result.stdout.len()
                 ),

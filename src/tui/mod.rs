@@ -338,9 +338,9 @@ pub async fn handle_tui_callback_query(
             duplicate,
         } => {
             let note = if duplicate {
-                format!("You already approved — {have}/{need}")
+                format!("You already approved: {have}/{need}")
             } else {
-                format!("Recorded — {have}/{need} approvals")
+                format!("Recorded: {have}/{need} approvals")
             };
             let _ = tg.answer_callback(&cb.id, &note).await;
             Some(note)
@@ -375,7 +375,7 @@ async fn run_hitl_poller(
                 }
             }
             Err(e) => {
-                warn!("HITL Telegram poll error: {e:#} — backing off {backoff:?}");
+                warn!("HITL Telegram poll error: {e:#}: backing off {backoff:?}");
                 tokio::time::sleep(backoff).await;
                 backoff = (backoff * 2).min(BACKOFF_CAP);
             }
@@ -445,7 +445,7 @@ pub async fn run(
             Some(cfg) => match crate::hitl::telegram::TelegramGateway::from_config(cfg).await {
                 Ok(g) => Some(Arc::new(g)),
                 Err(e) => {
-                    tracing::warn!("Telegram gateway init failed: {e:#} — HITL gates will refuse");
+                    tracing::warn!("Telegram gateway init failed: {e:#}: HITL gates will refuse");
                     None
                 }
             },
@@ -479,7 +479,7 @@ pub async fn run(
     let terminal = term_guard.terminal_mut();
     terminal.clear()?;
 
-    info!("TUI started — connected to Proxmox");
+    info!("TUI started: connected to Proxmox");
 
     let profile_label = client.profile_config().profile_label().to_string();
 
@@ -572,7 +572,7 @@ pub async fn run(
                 // Cannot keep up. Say so once per cycle rather than
                 // letting the operator infer it from stale numbers.
                 tracing::warn!(
-                    "cluster refresh took {:?}, longer than the {:?} target — data \
+                    "cluster refresh took {:?}, longer than the {:?} target: data \
                      will be up to that old. Raise `rate_limit` in the profile, or \
                      accept the slower cadence on a cluster this size.",
                     elapsed,
@@ -867,7 +867,7 @@ pub async fn run(
                             app::update(
                                 &mut state,
                                 Action::ErrorOccurred(format!(
-                                    "cluster refresh is taking {}s — displayed data may be \
+                                    "cluster refresh is taking {}s: displayed data may be \
                                      that stale. Raise `rate_limit` in the profile if the \
                                      cluster can take it.",
                                     elapsed.as_secs().max(1)
@@ -1494,7 +1494,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
                         .await;
                     error!(
                         "TUI HITL on {action_owned}/{target_owned} requires Telegram, \
-                         but [telegram] is not configured — denying"
+                         but [telegram] is not configured: denying"
                     );
                     if let SideEffect::ExecuteQueue(ref ops) = effect {
                         for op in ops {
@@ -1524,7 +1524,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
                     let _ = tx_cloned
                         .send(DataMsg::HitlRequested(txn_id.clone(), desc))
                         .await;
-                    error!("Telegram request_approval failed: {e:#} — denying");
+                    error!("Telegram request_approval failed: {e:#}: denying");
                     coord_clone.unregister(&txn_id).await;
                     if let SideEffect::ExecuteQueue(ref ops) = effect {
                         for op in ops {
@@ -1553,7 +1553,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
                 {
                     b
                 } else {
-                    warn!("HITL approval timed out / channel dropped — denying");
+                    warn!("HITL approval timed out / channel dropped: denying");
                     coord_clone.unregister(&txn_id).await;
                     false
                 };
@@ -1883,7 +1883,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
                 // NOT dispatch — a silent double-execute risk is worse than not
                 // running the batch. The ops stay `Running` in memory; the user
                 // sees them un-progressed and can retry once persistence is back.
-                warn!("execute_queue: write-ahead persist failed ({e:#}) — refusing to dispatch this batch");
+                warn!("execute_queue: write-ahead persist failed ({e:#}): refusing to dispatch this batch");
                 return;
             }
 
@@ -2163,7 +2163,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
             // because it owns the SshSessionHandler. Reaching here means
             // the dispatch was invoked from a path that shouldn't —
             // log + ignore so we don't crash.
-            warn!("SSH session SideEffect reached dispatch_side_effect — ignored");
+            warn!("SSH session SideEffect reached dispatch_side_effect: ignored");
         }
         // Feature #2: server-side ISO/cloud-image download.
         // Proxmox does the actual fetch — we just trigger it and surface
@@ -2212,7 +2212,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
             target_storage,
             delete_source,
         } => {
-            warn!("MoveDisk SideEffect bypassed queue — running directly for {vmid}");
+            warn!("MoveDisk SideEffect bypassed queue: running directly for {vmid}");
             let client_cloned = Arc::clone(client);
             let tx_cloned = tx.clone();
             crate::util::spawn_traced::spawn_traced("move_disk", async move {
@@ -2246,7 +2246,7 @@ pub async fn dispatch_side_effect<G: ProxmoxGateway + Send + Sync + 'static>(
             disk,
             size,
         } => {
-            warn!("ResizeDisk SideEffect bypassed queue — running directly for {vmid}");
+            warn!("ResizeDisk SideEffect bypassed queue: running directly for {vmid}");
             let client_cloned = Arc::clone(client);
             let tx_cloned = tx.clone();
             crate::util::spawn_traced::spawn_traced("resize_disk", async move {
@@ -2677,7 +2677,7 @@ fn draw_status_overlays(
     // silently stale at this point.
     if state.cluster_quorate == Some(false) {
         badges.push(Span::styled(
-            " QUORUM LOST — STALE DATA ".to_string(),
+            " QUORUM LOST: STALE DATA ".to_string(),
             Style::default()
                 .bg(theme::Theme::DANGER)
                 .fg(Color::White)

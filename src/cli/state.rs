@@ -261,7 +261,7 @@ pub async fn execute_state(client: &Arc<PxClient>, action: StateCommand) -> Resu
             let declared_state = state::model::ClusterState::from_toml_str(&toml_str)
                 .with_context(|| {
                     format!(
-                        "parsing TOML at {} — is it the output of `proxxx state export`?",
+                        "parsing TOML at {}: is it the output of `proxxx state export`?",
                         declared.display()
                     )
                 })?;
@@ -290,7 +290,7 @@ pub async fn execute_state(client: &Arc<PxClient>, action: StateCommand) -> Resu
             match output {
                 DiffFormat::Text => {
                     if changes.is_empty() {
-                        crate::outln!("(no changes — live state matches declared)");
+                        crate::outln!("(no changes: live state matches declared)");
                     } else {
                         for c in &changes {
                             crate::outln!("{}", state::diff::summary_line(c));
@@ -327,7 +327,7 @@ pub async fn execute_state(client: &Arc<PxClient>, action: StateCommand) -> Resu
             let declared_state = state::model::ClusterState::from_toml_str(&toml_str)
                 .with_context(|| {
                     format!(
-                        "parsing TOML at {} — is it the output of `proxxx state export`?",
+                        "parsing TOML at {}: is it the output of `proxxx state export`?",
                         declared.display()
                     )
                 })?;
@@ -389,7 +389,7 @@ pub async fn execute_state(client: &Arc<PxClient>, action: StateCommand) -> Resu
             match output {
                 ApplyOutputFormat::Text => {
                     if outcomes.is_empty() {
-                        crate::outln!("(no changes — live state matches declared)");
+                        crate::outln!("(no changes: live state matches declared)");
                     } else {
                         for o in outcomes {
                             crate::outln!("{}", apply_summary_line(o));
@@ -494,15 +494,15 @@ pub(crate) fn interactive_hitl_filter(
 pub(crate) fn apply_summary_line(o: &state::apply::ApplyOutcome) -> String {
     let diff_line = state::diff::summary_line(&o.change);
     match &o.result {
-        state::apply::ApplyResult::Applied => format!("{diff_line} — applied"),
+        state::apply::ApplyResult::Applied => format!("{diff_line}: applied"),
         state::apply::ApplyResult::Skipped { reason } => {
             let r = match reason {
                 state::apply::SkipReason::DryRun => "dry_run",
                 state::apply::SkipReason::PrunePolicy => "prune_policy",
                 state::apply::SkipReason::AbortedByPrior => "aborted_by_prior",
             };
-            format!("{diff_line} — skipped ({r})")
+            format!("{diff_line}: skipped ({r})")
         }
-        state::apply::ApplyResult::Failed { error } => format!("{diff_line} — failed: {error}"),
+        state::apply::ApplyResult::Failed { error } => format!("{diff_line}: failed: {error}"),
     }
 }

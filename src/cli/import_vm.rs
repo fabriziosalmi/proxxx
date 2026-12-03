@@ -159,7 +159,7 @@ pub fn execute_import(args: &ImportArgs) -> Result<(Value, i32)> {
             .args(&cmd[1..])
             .status()
             .with_context(|| {
-                "spawn `qemu-img` — is it installed on this host? \
+                "spawn `qemu-img`: is it installed on this host? \
                  (apt install qemu-utils on Debian/PVE)"
             })?;
         report.exit_code = status.code();
@@ -176,7 +176,7 @@ pub fn execute_import(args: &ImportArgs) -> Result<(Value, i32)> {
             crate::outln!("output:   {} ({})", report.output, report.output_format);
             crate::outln!("command:  {}", report.command.join(" "));
             if args.dry_run {
-                crate::outln!("(dry-run — not executed)");
+                crate::outln!("(dry-run: not executed)");
             } else if let Some(code) = report.exit_code {
                 if code == 0 {
                     crate::outln!("✓ converted successfully");

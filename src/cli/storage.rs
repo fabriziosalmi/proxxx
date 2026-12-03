@@ -679,7 +679,7 @@ pub async fn execute_backup_jobs(
             let merged = build_params(typed, &raw)?;
             if merged.is_empty() {
                 anyhow::bail!(
-                    "update needs at least one --field or --raw KEY=VAL — \
+                    "update needs at least one --field or --raw KEY=VAL: \
                      no-op refused (would silently succeed)"
                 );
             }

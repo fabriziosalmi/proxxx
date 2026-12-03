@@ -199,7 +199,7 @@ pub async fn execute_verify(client: &Arc<PxClient>, args: VerifyArgs) -> Result<
                     let (status, reason) = if size == 0 {
                         (
                             VerifyStatus::Error,
-                            "backup size 0 — likely corrupt manifest".to_string(),
+                            "backup size 0: likely corrupt manifest".to_string(),
                         )
                     } else if age_days > args.max_age_days as f64 {
                         (

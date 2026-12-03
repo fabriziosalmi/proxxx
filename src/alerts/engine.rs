@@ -133,7 +133,7 @@ pub fn evaluate(
                                 "replication {} failing: {} (fail_count {})",
                                 r.id,
                                 if r.error.is_empty() {
-                                    "—"
+                                    "-"
                                 } else {
                                     r.error.as_str()
                                 },
@@ -153,7 +153,7 @@ pub fn evaluate(
             }
             other => {
                 warn!(
-                    "alert rule {} uses unknown predicate '{other}' — skipping",
+                    "alert rule {} uses unknown predicate '{other}': skipping",
                     rule.name
                 );
             }

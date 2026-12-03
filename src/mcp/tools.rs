@@ -156,7 +156,7 @@ impl Shape {
         if let Some(bad) = value.chars().find(|c| !ok_char(*c)) {
             return Err(format!(
                 "contains {bad:?}, which is not allowed here (letters, digits and \
-                 a small punctuation set only — a value that can carry a path \
+                 a small punctuation set only: a value that can carry a path \
                  separator or a relative segment is refused at the boundary)"
             ));
         }

@@ -50,7 +50,7 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
         match prompt_existing_action(&config_path)? {
             ExistingAction::Cancel => {
                 println!();
-                println!("{}cancelled — config left untouched.{}", DIM, RESET);
+                println!("{}cancelled: config left untouched.{}", DIM, RESET);
                 return Ok((
                     serde_json::json!({"cancelled": true, "path": config_path.display().to_string()}),
                     1,
@@ -64,7 +64,7 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
                 ));
             }
             ExistingAction::Overwrite => {
-                warn("existing config will be overwritten in place — no backup");
+                warn("existing config will be overwritten in place: no backup");
             }
         }
     }
@@ -83,7 +83,7 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
         }
         Err(e) => {
             warn(&format!(
-                "anonymous probe failed ({e}); proceeding anyway — verify_tls choice next may resolve it"
+                "anonymous probe failed ({e}); proceeding anyway: verify_tls choice next may resolve it"
             ));
             String::from("unknown")
         }
@@ -96,7 +96,7 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
     info("  inspected the cert and accept the residual MITM risk.");
     let verify_tls = prompt_yn("  Verify TLS?", VERIFY_TLS_DEFAULT)?;
     if !verify_tls {
-        warn("TLS verification disabled — every API call + websocket exposed to MITM until re-enabled");
+        warn("TLS verification disabled: every API call + websocket exposed to MITM until re-enabled");
     } else {
         ok("TLS verification on");
     }
@@ -104,7 +104,7 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
     // ── Step 3/5 — Auth ──────────────────────────────────────
     step(3, 5, "Authentication");
     info("  PVE supports two auth modes:");
-    info("    1) API token (recommended — scoped, revocable, no password in env)");
+    info("    1) API token (recommended: scoped, revocable, no password in env)");
     info("    2) Username + password (universal, but coarse-grained)");
     let auth_choice = prompt_choice("  Method", &["API token", "Username + password"], 0)?;
 
@@ -117,12 +117,12 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
     // ── Step 4/5 — SSH (optional) ────────────────────────────
     step(4, 5, "SSH layer (optional)");
     info("  Enables `proxxx perms` (effective ACLs) and `proxxx patch apply`");
-    info("  (apt upgrade orchestration). Skip if unsure — adds-it-later is one");
+    info("  (apt upgrade orchestration). Skip if unsure: adds-it-later is one");
     info("  toml block away.");
     let ssh_block = if prompt_yn("  Configure SSH?", false)? {
         prompt_ssh(&url)?
     } else {
-        info("  skipping SSH — `[ssh]` block left out");
+        info("  skipping SSH: `[ssh]` block left out");
         None
     };
 
@@ -134,7 +134,7 @@ pub async fn run(profile_name: Option<&str>) -> Result<(serde_json::Value, i32)>
     let telegram_block = if prompt_yn("  Configure Telegram HITL?", false)? {
         prompt_telegram().await?
     } else {
-        info("  skipping Telegram — `[telegram]` block left out");
+        info("  skipping Telegram: `[telegram]` block left out");
         None
     };
 
@@ -174,7 +174,7 @@ fn print_header() {
     println!("{}─────────────────────{}", DIM, RESET);
     println!("Walks you through the minimal config needed to run `proxxx ls nodes`.");
     println!("Each input is validated against the cluster before it lands in the");
-    println!("TOML — a wrong token is caught here, not on the next CLI call.");
+    println!("TOML: a wrong token is caught here, not on the next CLI call.");
     println!();
 }
 
@@ -357,7 +357,7 @@ fn interpret_anon_probe(status: reqwest::StatusCode, body: &[u8]) -> Result<Stri
     // step provides anyway.
     if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
         return Ok(format!(
-            "alive (HTTP {} — auth needed for version detail)",
+            "alive (HTTP {}: auth needed for version detail)",
             status.as_u16()
         ));
     }
@@ -454,7 +454,7 @@ async fn prompt_token_auth(url: &str, verify_tls: bool) -> Result<AuthBlock> {
         Ok(()) => ok(&format!("{user}!{token_id} authenticated")),
         Err(e) => {
             fail(&format!("auth probe failed: {e}"));
-            anyhow::bail!("token rejected by PVE — fix and re-run wizard");
+            anyhow::bail!("token rejected by PVE: fix and re-run wizard");
         }
     }
 
@@ -534,7 +534,7 @@ async fn prompt_password_auth(url: &str, verify_tls: bool) -> Result<AuthBlock> 
         Ok(()) => ok(&format!("{user} authenticated")),
         Err(e) => {
             fail(&format!("auth probe failed: {e}"));
-            anyhow::bail!("password rejected by PVE — fix and re-run wizard");
+            anyhow::bail!("password rejected by PVE: fix and re-run wizard");
         }
     }
 
@@ -589,7 +589,7 @@ fn prompt_ssh(api_url: &str) -> Result<Option<SshBlock>> {
     let expanded_str = expanded.to_string_lossy();
     if !expanded.exists() {
         warn(&format!(
-            "key not found at {key_path} ({expanded_str}) — config will still be written, but SSH will fail until the file exists"
+            "key not found at {key_path} ({expanded_str}): config will still be written, but SSH will fail until the file exists"
         ));
     }
     if prompt_yn("  Test connection now?", true)? {
@@ -662,12 +662,12 @@ fn prompt_ssh_guest_overrides() -> Result<Vec<(String, String)>> {
         // doesn't lose work to a typo.
         if guests.iter().any(|(v, _)| v == &vmid_raw) {
             warn(&format!(
-                "vmid {vmid_raw} already pinned in this session — overwrite by re-entering, or skip with empty VMID"
+                "vmid {vmid_raw} already pinned in this session: overwrite by re-entering, or skip with empty VMID"
             ));
         }
         let host = prompt_string("    host (IP or DNS name)")?;
         if host.is_empty() {
-            warn("host cannot be empty — re-enter the vmid to retry");
+            warn("host cannot be empty: re-enter the vmid to retry");
             continue;
         }
         // Replace existing entry rather than append duplicate.
@@ -679,7 +679,7 @@ fn prompt_ssh_guest_overrides() -> Result<Vec<(String, String)>> {
     }
 
     if guests.is_empty() {
-        info("  no per-guest overrides entered — auto-discovery will resolve at `proxxx ssh` time");
+        info("  no per-guest overrides entered: auto-discovery will resolve at `proxxx ssh` time");
     } else {
         ok(&format!(
             "{} per-guest SSH override(s) staged for write",
@@ -939,7 +939,7 @@ fn render_toml(
     telegram: Option<&TelegramBlock>,
 ) -> String {
     let mut out = String::new();
-    out.push_str("# proxxx config — generated by `proxxx init --interactive`\n");
+    out.push_str("# proxxx config: generated by `proxxx init --interactive`\n");
     out.push_str("# Every field below was probed live against the cluster before write.\n");
     out.push_str("# Manual edit is supported; re-run the wizard to re-probe.\n\n");
 
@@ -964,7 +964,7 @@ fn render_toml(
     }
     if let Some(pw) = &auth.password {
         out.push_str(&format!("password = {}\n", toml_escape(pw)));
-        out.push_str("# Password in plain TOML — file mode 0600 is enforced by the wizard.\n");
+        out.push_str("# Password in plain TOML: file mode 0600 is enforced by the wizard.\n");
     }
 
     if let Some(s) = ssh {

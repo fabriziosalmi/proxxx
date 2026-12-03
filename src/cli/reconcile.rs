@@ -249,10 +249,10 @@ async fn converge_cmd(
 /// Human-readable converge output: a per-outcome line (reusing `state apply`'s
 /// renderer so the eye correlates a diff line with the action) plus a tally.
 fn print_converge_text(source: &str, profile: &str, report: &state::converge::ConvergeReport) {
-    crate::outln!("reconcile converge — source {source} (profile {profile})");
+    crate::outln!("reconcile converge: source {source} (profile {profile})");
     crate::outln!();
     if report.outcomes.is_empty() {
-        crate::outln!("  ✓ IN SYNC — live matches desired (0 changes)");
+        crate::outln!("  ✓ IN SYNC: live matches desired (0 changes)");
         return;
     }
     for o in &report.outcomes {
@@ -313,9 +313,7 @@ pub(crate) async fn compute_drift_checked(
 ) -> Result<(Vec<Change>, state::model::ClusterState)> {
     let toml_str = load_desired_toml(source, path).await?;
     let declared = state::model::ClusterState::from_toml_str(&toml_str).with_context(|| {
-        format!(
-            "parsing desired state from `{source}` — is it the output of `proxxx state export`?"
-        )
+        format!("parsing desired state from `{source}`: is it the output of `proxxx state export`?")
     })?;
     declared.check_profile_match(
         profile,
@@ -357,7 +355,7 @@ pub(crate) fn drift_summary(changes: &[Change]) -> String {
         })
         .collect();
     format!(
-        "{} change(s) across {} famil{} — {}",
+        "{} change(s) across {} famil{}: {}",
         changes.len(),
         families.len(),
         if families.len() == 1 { "y" } else { "ies" },
@@ -431,7 +429,7 @@ async fn clone_git_source(url: &str) -> Result<tempfile::TempDir> {
         .arg(tmp.path())
         .output()
         .await
-        .context("running `git clone` — is git installed and on PATH?")?;
+        .context("running `git clone`: is git installed and on PATH?")?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         anyhow::bail!("git clone of `{url}` failed: {}", stderr.trim());
@@ -478,15 +476,15 @@ fn report_json(source: &str, profile: &str, changes: &[Change]) -> Value {
 }
 
 fn print_text(source: &str, profile: &str, changes: &[Change]) {
-    crate::outln!("reconcile — source {source} (profile {profile})");
+    crate::outln!("reconcile: source {source} (profile {profile})");
     crate::outln!();
     if changes.is_empty() {
-        crate::outln!("  ✓ IN SYNC — live matches desired (0 changes)");
+        crate::outln!("  ✓ IN SYNC: live matches desired (0 changes)");
         return;
     }
     let families = by_family(changes);
     crate::outln!(
-        "  ✗ DRIFT — {} change(s) across {} famil{}",
+        "  ✗ DRIFT: {} change(s) across {} famil{}",
         changes.len(),
         families.len(),
         if families.len() == 1 { "y" } else { "ies" }
