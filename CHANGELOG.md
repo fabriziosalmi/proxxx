@@ -16,6 +16,10 @@ SemVer contract:
 
 ## [Unreleased]
 
+### Fixed
+
+- **The checklists in `pre-commit/` link to the files they name.** 156 links were written as if the files sat at the repository root and returned 404 on GitHub; they are relative to the file now, and one points at `src/api/types/`, which used to be `src/api/types.rs`. `backup-jobs --raw` no longer leaks a copy of each key (the `Box::leak` was not needed). Unit tests and the comments of the live scripts use RFC 5737 documentation addresses instead of the lab's and the home network's, and `tests/live/remote_run.sh` needs `PROXXX_LIVE_HYPERVISOR` (environment or `tests/live/env.local`) instead of defaulting to a real host. Found by l0-git's markdown_lint, dead_placeholders and network_scan gates.
+
 ### Dependencies
 
 - `pin-project-lite` 0.2.17 → 0.2.19 in both lockfiles: 0.2.16 to 0.2.18 were yanked from crates.io, and `cargo audit --deny warnings` refuses a yanked version.
@@ -1274,7 +1278,7 @@ self-contained sequence — **7/7 PASS, 0 FAIL** against PVE 9.1.1.
 - **Cross-family invariant test**: `Resource::all()` now asserts
   `HaResources` is positioned BEFORE `HaRules` so a future re-order
   breaks the build, not the live cluster.
-- **Live e2e**: 7/7 PASS against PVE 9.1.1 (homelab 192.168.0.122).
+- **Live e2e**: 7/7 PASS against PVE 9.1.1 (homelab 192.0.2.10).
 
 ## [0.7.2] — 2026-05-28
 
@@ -1290,8 +1294,8 @@ is not broken on any state family.
 The original v0.7.1 finding was caused by **config-URL drift between
 sessions**, not by an auth-flavor bug: while Sprint 1.A was running the
 live HA-rules tests, the operator's default `config.toml` pointed at one
-cluster (`192.168.0.120`) while `tests/live/env.local`'s API token
-addressed a different cluster (`192.168.0.122`). The "cannot use
+cluster (`192.0.2.20`) while `tests/live/env.local`'s API token
+addressed a different cluster (`192.0.2.10`). The "cannot use
 unmanaged resource(s) ct:7777" error was correct from the
 `config.toml`-cluster's perspective — `ct:7777` had been registered as
 an HA resource on the env.local-cluster via raw curl, but never on the

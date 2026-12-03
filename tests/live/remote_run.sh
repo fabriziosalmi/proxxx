@@ -12,11 +12,14 @@
 #   tests/live/remote_run.sh [<git-ref>] [--mutations]
 #
 # Overrides:
-#   PROXXX_LIVE_HYPERVISOR   ssh target of the PVE node (default root@192.168.0.204)
+#   PROXXX_LIVE_HYPERVISOR   ssh target of the PVE node, e.g. root@<host> (required;
+#                            set it in the environment or in tests/live/env.local)
 #   PROXXX_LIVE_CTID         container id of the e2e box (default 210)
 set -euo pipefail
 
-HV="${PROXXX_LIVE_HYPERVISOR:-root@192.168.0.204}"
+# shellcheck source=/dev/null
+[ -f tests/live/env.local ] && . tests/live/env.local
+HV="${PROXXX_LIVE_HYPERVISOR:?set PROXXX_LIVE_HYPERVISOR to the ssh target of the PVE node (root@<host>), in the environment or tests/live/env.local}"
 CTID="${PROXXX_LIVE_CTID:-210}"
 REF="${1:-$(git rev-parse HEAD)}"
 [ "${REF#--}" != "$REF" ] && REF="$(git rev-parse HEAD)"

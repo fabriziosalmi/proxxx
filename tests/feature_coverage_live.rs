@@ -14,7 +14,7 @@
 //!
 //! ```bash
 //! export PROXXX_E2E_FEATURE_COVERAGE_ENABLE=1
-//! export PROXXX_E2E_API_URL="https://192.168.0.122:8006"
+//! export PROXXX_E2E_API_URL="https://192.0.2.10:8006"
 //! export PROXXX_E2E_TOKEN="proxxx=<secret>"           # `tokenid=secret`
 //! export PROXXX_E2E_NODE="pve-test-1"
 //! export PROXXX_E2E_QGA_VMID=8888                     # running QEMU

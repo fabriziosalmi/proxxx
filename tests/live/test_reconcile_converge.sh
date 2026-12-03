@@ -29,7 +29,7 @@
 # the private config lib.sh built.
 #
 # Required env (sourced from tests/live/env.local if present):
-#   PROXXX_E2E_PVE_URL    — https://192.168.0.122:8006   (pvetest / pve-test-1)
+#   PROXXX_E2E_PVE_URL    — https://192.0.2.10:8006   (pvetest / pve-test-1)
 #   PROXXX_E2E_PVE_TOKEN  — tokenid=secret  (root@pam!proxxx=<uuid>)
 #   PROXXX_E2E_NODE       — pve-test-1
 # Optional:
