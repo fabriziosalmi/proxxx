@@ -861,7 +861,7 @@ mod ssh_target_tests {
             "/nodes/pve1/lxc/200/interfaces",
             json!([
                 {"name": "lo", "inet": "127.0.0.1/8", "hwaddr": "00:00:00:00:00:00"},
-                {"name": "eth0", "inet": "192.168.0.156/24", "hwaddr": "bc:24:11:4d:f4:ff"}
+                {"name": "eth0", "inet": "192.0.2.40/24", "hwaddr": "bc:24:11:4d:f4:ff"}
             ]),
         )
         .await;
@@ -896,10 +896,7 @@ mod ssh_target_tests {
         lab_with_ct200(&server, "running").await;
         let (c, cfg) = client(&server, Some(ssh("")), Some("lab")).await;
         let (t, source) = resolve_guest_target(&c, &cfg, 200).await.unwrap();
-        assert_eq!(
-            (t.host.as_str(), t.user.as_str()),
-            ("192.168.0.156", "root")
-        );
+        assert_eq!((t.host.as_str(), t.user.as_str()), ("192.0.2.40", "root"));
         assert_eq!(source, "QGA / lxc-interfaces auto-discovery");
     }
 
@@ -956,7 +953,7 @@ mod ssh_target_tests {
     fn an_auth_refusal_names_the_key_and_the_fix() {
         let msg = crate::ssh::session::auth_refused_message(
             "root",
-            "192.168.0.156",
+            "192.0.2.40",
             22,
             std::path::Path::new("/home/u/.ssh/id_rsa"),
             "SHA256:9eQco89Q2VZfOF",
@@ -964,7 +961,7 @@ mod ssh_target_tests {
             false,
         );
         for want in [
-            "192.168.0.156:22 refused the key /home/u/.ssh/id_rsa (SHA256:9eQco89Q2VZfOF) for root",
+            "192.0.2.40:22 refused the key /home/u/.ssh/id_rsa (SHA256:9eQco89Q2VZfOF) for root",
             "root's ~/.ssh/authorized_keys",
             "publickey, password",
         ] {

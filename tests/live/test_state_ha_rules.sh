@@ -28,7 +28,7 @@
 # residual test artifacts on the cluster. Idempotent on a clean cluster.
 #
 # Required env (sourced from tests/live/env.local if present):
-#   PROXXX_E2E_PVE_URL    — https://192.168.0.122:8006
+#   PROXXX_E2E_PVE_URL    — https://192.0.2.10:8006
 #   PROXXX_E2E_PVE_TOKEN  — tokenid=secret  (root@pam!proxxx=<uuid>)
 #   PROXXX_E2E_NODE       — pve-test-1
 #

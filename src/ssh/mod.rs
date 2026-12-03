@@ -615,18 +615,18 @@ mod tests {
         let cfg = empty_ssh_config();
         let status = vec![ClusterStatusEntry {
             entry_type: "node".to_string(),
-            name: "opti7".to_string(),
+            name: "node-b".to_string(),
             online: true,
             local: true,
             ..Default::default()
         }];
 
         // Direct resolver test with injected status
-        let resolved = cfg.resolve_host_with_status("opti7", "https://192.168.0.203:8006", &status);
+        let resolved = cfg.resolve_host_with_status("node-b", "https://192.0.2.30:8006", &status);
         assert_eq!(
             resolved,
             ResolvedNodeSsh {
-                host: "192.168.0.203".to_string(),
+                host: "192.0.2.30".to_string(),
                 port: 22,
                 source: SshHostSource::ApiUrlFallback,
             }
@@ -640,9 +640,9 @@ mod tests {
         });
         let pool = SshPool::new(cfg, None)
             .unwrap()
-            .with_api("https://192.168.0.203:8006", gw);
-        let pool_target = pool.resolve_node_target("opti7").await;
-        assert_eq!(pool_target.host, "192.168.0.203");
+            .with_api("https://192.0.2.30:8006", gw);
+        let pool_target = pool.resolve_node_target("node-b").await;
+        assert_eq!(pool_target.host, "192.0.2.30");
         assert_eq!(pool_target.port, 22);
         assert_eq!(pool_target.source, SshHostSource::ApiUrlFallback);
         assert_eq!(calls.load(Ordering::SeqCst), 1);
@@ -701,7 +701,7 @@ mod tests {
         });
         let pool = SshPool::new(cfg.clone(), None)
             .unwrap()
-            .with_api("https://192.168.0.122:8006", gw)
+            .with_api("https://192.0.2.10:8006", gw)
             .with_fake_connector(Arc::new(LookupFailureConnector));
 
         // 2a. Local node -> URL host
@@ -709,7 +709,7 @@ mod tests {
         assert_eq!(
             local_target,
             ResolvedNodeSsh {
-                host: "192.168.0.122".to_string(),
+                host: "192.0.2.10".to_string(),
                 port: 22,
                 source: SshHostSource::ApiUrlFallback,
             }
@@ -748,7 +748,7 @@ mod tests {
             "error must show exact hosts line to add, got: {msg}"
         );
         assert!(
-            !msg.contains("192.168.0.122"),
+            !msg.contains("192.0.2.10"),
             "error must not suggest or leak the API node's IP for another member: {msg}"
         );
 
@@ -759,7 +759,7 @@ mod tests {
         });
         let pool_status_err = SshPool::new(cfg.clone(), None)
             .unwrap()
-            .with_api("https://192.168.0.122:8006", failing_gw);
+            .with_api("https://192.0.2.10:8006", failing_gw);
         assert_eq!(
             pool_status_err.resolve_node_target("pve-test-1").await,
             ResolvedNodeSsh {
@@ -808,7 +808,7 @@ mod tests {
 
         let pool = SshPool::new(cfg, None)
             .unwrap()
-            .with_api("https://192.168.0.122:8006", gw)
+            .with_api("https://192.0.2.10:8006", gw)
             .with_fake_connector(connector);
 
         let t1 = pool.resolve_node_target("pve-test-1").await;
@@ -881,7 +881,7 @@ mod tests {
         });
         let bad_pool = SshPool::new(cfg.clone(), None)
             .unwrap()
-            .with_api("https://192.168.0.122:8006", bad_gw)
+            .with_api("https://192.0.2.10:8006", bad_gw)
             .with_fake_connector(bad_connector);
 
         let err = bad_pool
@@ -921,7 +921,7 @@ mod tests {
         });
         let ok_pool = SshPool::new(cfg, None)
             .unwrap()
-            .with_api("https://192.168.0.122:8006", ok_gw)
+            .with_api("https://192.0.2.10:8006", ok_gw)
             .with_fake_connector(ok_connector);
 
         let r1 = ok_pool
@@ -932,7 +932,7 @@ mod tests {
             )
             .await
             .expect("matching hostname must allow command");
-        assert!(r1.stdout.contains("192.168.0.122:22"));
+        assert!(r1.stdout.contains("192.0.2.10:22"));
 
         let r2 = ok_pool
             .exec("pve-test-1", "uptime", ExecOptions::default())
@@ -958,7 +958,7 @@ mod tests {
     fn test_5_url_host_forms_ipv4_ipv6_dns_and_hosts_port_overrides() {
         let status = vec![ClusterStatusEntry {
             entry_type: "node".to_string(),
-            name: "opti7".to_string(),
+            name: "node-b".to_string(),
             online: true,
             local: true,
             ..Default::default()
@@ -966,24 +966,24 @@ mod tests {
         let cfg = empty_ssh_config();
 
         // 5a. IPv4 URL
-        let v4 = cfg.resolve_host_with_status("opti7", "https://192.168.0.203:8006", &status);
-        assert_eq!(v4.host, "192.168.0.203");
+        let v4 = cfg.resolve_host_with_status("node-b", "https://192.0.2.30:8006", &status);
+        assert_eq!(v4.host, "192.0.2.30");
         assert_eq!(v4.port, 22);
         assert_eq!(v4.source, SshHostSource::ApiUrlFallback);
 
         // 5b. IPv6 literal URL (`[::1]`) -> unbracketed `"::1"`, port 22
-        let v6 = cfg.resolve_host_with_status("opti7", "https://[::1]:8006", &status);
+        let v6 = cfg.resolve_host_with_status("node-b", "https://[::1]:8006", &status);
         assert_eq!(v6.host, "::1");
         assert_eq!(v6.port, 22);
         assert_eq!(v6.source, SshHostSource::ApiUrlFallback);
 
         // 5c. DNS name URL
         let dns = cfg.resolve_host_with_status(
-            "opti7",
-            "https://opti7.lan.example:8006/api2/json",
+            "node-b",
+            "https://node-b.lan.example:8006/api2/json",
             &status,
         );
-        assert_eq!(dns.host, "opti7.lan.example");
+        assert_eq!(dns.host, "node-b.lan.example");
         assert_eq!(dns.port, 22);
         assert_eq!(dns.source, SshHostSource::ApiUrlFallback);
 
@@ -991,7 +991,7 @@ mod tests {
         let mut cfg_custom = empty_ssh_config();
         cfg_custom
             .hosts
-            .insert("opti7".to_string(), "192.168.0.203:2222".to_string());
+            .insert("node-b".to_string(), "192.0.2.30:2222".to_string());
         cfg_custom
             .hosts
             .insert("v6node".to_string(), "[::1]:2200".to_string());
@@ -999,20 +999,17 @@ mod tests {
             .hosts
             .insert("dnsnode".to_string(), "pve.lan.example".to_string());
 
-        let c1 =
-            cfg_custom.resolve_host_with_status("opti7", "https://192.168.0.203:8006", &status);
-        assert_eq!(c1.host, "192.168.0.203");
+        let c1 = cfg_custom.resolve_host_with_status("node-b", "https://192.0.2.30:8006", &status);
+        assert_eq!(c1.host, "192.0.2.30");
         assert_eq!(c1.port, 2222);
         assert_eq!(c1.source, SshHostSource::ExplicitHosts);
 
-        let c2 =
-            cfg_custom.resolve_host_with_status("v6node", "https://192.168.0.203:8006", &status);
+        let c2 = cfg_custom.resolve_host_with_status("v6node", "https://192.0.2.30:8006", &status);
         assert_eq!(c2.host, "::1");
         assert_eq!(c2.port, 2200);
         assert_eq!(c2.source, SshHostSource::ExplicitHosts);
 
-        let c3 =
-            cfg_custom.resolve_host_with_status("dnsnode", "https://192.168.0.203:8006", &status);
+        let c3 = cfg_custom.resolve_host_with_status("dnsnode", "https://192.0.2.30:8006", &status);
         assert_eq!(c3.host, "pve.lan.example");
         assert_eq!(c3.port, 22);
         assert_eq!(c3.source, SshHostSource::ExplicitHosts);
