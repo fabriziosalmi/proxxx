@@ -530,7 +530,7 @@ Options:
           Block until the migration task completes. Without this, returns the UPID immediately; the caller must poll. With it, exits 0 on PVE `exitstatus == OK` and 1 on anything else. Required for shell pipelines that chain ops
 
       --stream
-          Stream per-disk transfer progress + RAM events live as PVE writes them to the migration task log. Implies `--wait` : streaming makes no sense without blocking on completion.
+          Stream per-disk transfer progress + RAM events live as PVE writes them to the migration task log. Implies `--wait`: streaming makes no sense without blocking on completion.
           
           Rendering picks itself based on `--format`: * default / `--format table` → in-place ANSI progress bars (one per disk) with a scrolling log above them. * `--format json` → NDJSON, one JSON object per event, terminated by `{"kind":"complete",…}`. Matches the shape of `events stream --format json` so the same `jq` filters work.
           
@@ -13372,7 +13372,7 @@ Options:
           Override the pre-flight Severe-risk gate. Without this, any Severe risk (non-empty pool delete, root-role ACL delete, shared storage delete, batch ≥ 50 changes) refuses the apply with exit code 6. Pass `--allow-risk` only when the operator has explicitly reviewed the diff
 
       --interactive
-          Prompt `[y/N]` on stdin for every Severe-risk change. Mutually informative with `--allow-risk`: --allow-risk bypasses the gate silently; --interactive lets the operator approve case-by-case. Don't use in CI pipelines : there's no stdin
+          Prompt `[y/N]` on stdin for every Severe-risk change. Mutually informative with `--allow-risk`: --allow-risk bypasses the gate silently; --interactive lets the operator approve case-by-case. Don't use in CI pipelines: there's no stdin
 
       --allow-profile-mismatch
           Allow applying a state file whose `[meta] profile` differs from the resolved target profile. Without this flag, a profile mismatch refuses with exit code 3 before touching PVE

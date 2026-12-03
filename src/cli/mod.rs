@@ -236,8 +236,8 @@ pub enum Command {
         #[arg(long)]
         wait: bool,
         /// Stream per-disk transfer progress + RAM events live as
-        /// PVE writes them to the migration task log. Implies `--wait`
-        /// : streaming makes no sense without blocking on completion.
+        /// PVE writes them to the migration task log. Implies `--wait`:
+        /// streaming makes no sense without blocking on completion.
         ///
         /// Rendering picks itself based on `--format`:
         ///   * default / `--format table` → in-place ANSI progress bars

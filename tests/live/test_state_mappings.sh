@@ -218,10 +218,10 @@ emit_decl "$DECL2" "proxxx e2e GPU RENAMED"
 retry "$BIN" state apply "$DECL2"; rc=$?
 log "$RETRY_OUT"
 new_desc=$(api "$URL/api2/json/cluster/mapping/pci/$MAP_PCI" -H "$T_H" | grep -c "RENAMED")
-if echo "$RETRY_OUT" | grep -q "mapping_pci: $MAP_PCI — applied" && [[ "$new_desc" -ge 1 ]]; then
+if echo "$RETRY_OUT" | grep -q "mapping_pci: $MAP_PCI: applied" && [[ "$new_desc" -ge 1 ]]; then
     ok "step 4: PCI description update applied + round-trips"
 else
-    bad "step 4: expected '$MAP_PCI — applied' + RENAMED live, got exit=$rc desc=$new_desc"
+    bad "step 4: expected '$MAP_PCI: applied' + RENAMED live, got exit=$rc desc=$new_desc"
 fi
 
 # ── ⑤ Severe delete gate (no --allow-risk) ──
@@ -242,11 +242,11 @@ log ""
 log "[step 6] state apply baseline --prune --allow-risk → both deleted"
 retry "$BIN" state apply "$BASELINE" --prune --allow-risk; rc=$?
 log "$RETRY_OUT"
-if echo "$RETRY_OUT" | grep -q "mapping_pci: $MAP_PCI — applied" \
-   && echo "$RETRY_OUT" | grep -q "mapping_usb: $MAP_USB — applied"; then
+if echo "$RETRY_OUT" | grep -q "mapping_pci: $MAP_PCI: applied" \
+   && echo "$RETRY_OUT" | grep -q "mapping_usb: $MAP_USB: applied"; then
     ok "step 6: --allow-risk applied both deletes (operator override)"
 else
-    bad "step 6: expected both mappings '— applied', got exit=$rc"
+    bad "step 6: expected both mappings ': applied', got exit=$rc"
 fi
 
 # ── ⑦ in sync ──
