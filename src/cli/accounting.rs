@@ -53,7 +53,7 @@ pub enum GroupBy {
     Pool,
     /// Cluster node.
     Node,
-    /// Free-form tag — guests have a CSV `tags` field; each tag
+    /// Free-form tag: guests have a CSV `tags` field; each tag
     /// becomes its own row (a guest with `prod,critical` contributes
     /// to two groups).
     Tag,
@@ -67,11 +67,11 @@ pub enum AccountingOutput {
 }
 
 /// Time window for the RRD aggregation. `None` means current-state
-/// only — no RRD calls. The other variants map 1:1 to PVE's
+/// only: no RRD calls. The other variants map 1:1 to PVE's
 /// `RrdTimeframe`.
 #[derive(Debug, Clone, Copy, clap::ValueEnum, Default, PartialEq, Eq)]
 pub enum AccountingTimeframe {
-    /// Current-state only — no per-guest RRD fetch.
+    /// Current-state only: no per-guest RRD fetch.
     #[default]
     None,
     Hour,
@@ -96,13 +96,13 @@ impl AccountingTimeframe {
 
 #[derive(Debug, clap::Args)]
 pub struct AccountingReportArgs {
-    /// Dimension to aggregate on. Defaults to `pool` — the most
+    /// Dimension to aggregate on. Defaults to `pool`: the most
     /// common chargeback question.
     #[arg(long, value_enum, default_value_t = GroupBy::Pool)]
     pub group_by: GroupBy,
 
     /// Include guests with no group assignment under a synthetic
-    /// `(none)` row. Off by default — operators usually want to
+    /// `(none)` row. Off by default: operators usually want to
     /// see assigned pools only.
     #[arg(long)]
     pub include_unassigned: bool,
@@ -112,7 +112,7 @@ pub struct AccountingReportArgs {
     /// else adds CPU-hours, GiB-hours, and per-direction network
     /// GiB columns by walking PVE's RRD samples for each guest.
     ///
-    /// One RRD call per guest — expect 30-60 s on a 100-guest
+    /// One RRD call per guest: expect 30-60 s on a 100-guest
     /// cluster with `--timeframe month`.
     #[arg(long, value_enum, default_value_t = AccountingTimeframe::None)]
     pub timeframe: AccountingTimeframe,
@@ -181,7 +181,7 @@ impl WindowedTotals {
 /// Integrate an RRD point series into the chargeable units. Pure
 /// function; no I/O. The math is documented at the top of this
 /// module. Bucket gaps (`time` not monotone, large jumps) are
-/// preserved as integrated zero-time — we don't try to fabricate
+/// preserved as integrated zero-time: we don't try to fabricate
 /// data across the gap.
 #[must_use]
 pub fn integrate_rrd(points: &[RrdPoint]) -> WindowedTotals {

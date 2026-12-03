@@ -50,7 +50,7 @@ use crate::api::{ProxmoxGateway, PxClient};
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
-    /// Informational only — no action needed.
+    /// Informational only: no action needed.
     Info,
     /// Should be addressed before upgrade; doesn't gate.
     Warn,
@@ -58,7 +58,7 @@ pub enum Severity {
     Block,
 }
 
-/// One bundled rule. `'static` everywhere — the rule table is a
+/// One bundled rule. `'static` everywhere: the rule table is a
 /// compile-time const.
 #[derive(Debug, Clone, Serialize)]
 pub struct UpgradeRule {
@@ -70,7 +70,7 @@ pub struct UpgradeRule {
     /// Short component tag for grouping output (`"config"`,
     /// `"node"`, `"ceph"`, `"corosync"`, etc.).
     pub component: &'static str,
-    /// One-line description. Imperative or declarative — both
+    /// One-line description. Imperative or declarative: both
     /// styles are fine.
     pub description: &'static str,
     /// Numbered remediation steps in one string. Concrete enough
@@ -81,7 +81,7 @@ pub struct UpgradeRule {
     pub reference: &'static str,
 }
 
-/// The bundled rule set. Append-only — never remove a rule once
+/// The bundled rule set. Append-only: never remove a rule once
 /// shipped because operators may script against the `component` +
 /// `description` text.
 pub const RULES: &[UpgradeRule] = &[

@@ -128,7 +128,7 @@ pub enum DaemonCommand {
         /// Skip the Layer 3 auto-converge step. The reconcile watch keeps
         /// DETECTING drift (logs / metrics / alerts); this disables only the
         /// unmanned mutation. Auto-converge also requires `auto_converge = true`
-        /// in the profile's `[reconcile]` section — this flag force-disables it
+        /// in the profile's `[reconcile]` section: this flag force-disables it
         /// regardless. The `PROXXX_NO_CONVERGE` env var is the same kill-switch,
         /// checked per tick.
         #[arg(long)]
@@ -453,9 +453,9 @@ async fn schedule_loop(interval_secs: u64, secure: bool) -> Result<()> {
     Ok(())
 }
 
-/// Alerts loop — wraps the existing CLI handler for one tick of
+/// Alerts loop: wraps the existing CLI handler for one tick of
 /// `AlertsCommand::Watch`. The handler internally has its own
-/// shutdown-aware loop, so calling it once is enough — it'll run
+/// shutdown-aware loop, so calling it once is enough: it'll run
 /// until the shared shutdown signal fires.
 async fn alerts_loop(
     client: Arc<PxClient>,
@@ -479,11 +479,11 @@ fn unix_secs() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// Reconcile loop (`GitOps` drift watch) — the 4th pillar. Every
+/// Reconcile loop (`GitOps` drift watch): the 4th pillar. Every
 /// `interval_secs` (floored at 30), recompute drift between the declared
 /// `source` and live state via the shared `reconcile::compute_drift` core.
 /// **Detect-only**: drift is logged at WARN and, when Telegram is
-/// configured, pushed as an alert — it never mutates. A tick that errors
+/// configured, pushed as an alert: it never mutates. A tick that errors
 /// (e.g. git fetch failed, cluster unreachable) is logged and the loop
 /// continues; a transient failure must not kill the watch. Prometheus
 /// metrics + MCP event fan-out land in a follow-up (both are cross-process
@@ -619,10 +619,10 @@ async fn live_converge_decision(
 /// pure so the gating logic is unit-tested without a runtime or a cluster.
 #[derive(Debug, PartialEq, Eq)]
 enum ConvergeDecision {
-    /// Detect-only — auto-converge is off (flag / config / env). Do nothing.
+    /// Detect-only: auto-converge is off (flag / config / env). Do nothing.
     Disabled,
     /// Enabled, but a deliberate operator write-lock (`read_only` / incident
-    /// freeze) is active. Skip quietly — these are not faults, and alerting
+    /// freeze) is active. Skip quietly: these are not faults, and alerting
     /// every tick would be an alert storm.
     SkipLocked,
     /// Run the unmanned converge.
@@ -654,7 +654,7 @@ const fn converge_decision(
 }
 
 /// Restrict an unmanned change set to the whitelisted state families
-/// (`[reconcile] allowed_families`). `None`/empty keeps everything — the
+/// (`[reconcile] allowed_families`). `None`/empty keeps everything: the
 /// default. Pure so the family policy is unit-tested without a cluster. Only
 /// ever narrows the set; the manual `reconcile converge` path never calls this.
 fn retain_allowed_families(
@@ -691,17 +691,17 @@ const fn exceeds_unmanned_cap(count: usize, cap: Option<u32>) -> bool {
     }
 }
 
-/// Effective `prune` (execute deletes) for an unmanned tick — fail-closed on
+/// Effective `prune` (execute deletes) for an unmanned tick: fail-closed on
 /// unbounded mass-deletion.
 ///
 /// Deletes are the catastrophic half of converge (an emptied / partially-reverted
 /// desired-state repo diffs to "delete everything"). The Severe bulk gate only
 /// trips at ≥ 50 changes, so a flood of 10–49 Warning-tier deletes would slip
 /// through and auto-apply UNMANNED. We therefore execute unmanned deletes only
-/// when the operator has ALSO declared a `max_unmanned_changes` cap — an explicit
+/// when the operator has ALSO declared a `max_unmanned_changes` cap: an explicit
 /// blast-radius bound. `converge_prune` without a cap holds deletes this tick
 /// (non-destructive create/update convergence still proceeds); the manual
-/// `reconcile converge` path is unaffected — a human is present there.
+/// `reconcile converge` path is unaffected: a human is present there.
 const fn effective_unmanned_prune(converge_prune: bool, cap: Option<u32>) -> bool {
     converge_prune && cap.is_some()
 }
@@ -723,7 +723,7 @@ fn is_frozen_at(global: &std::path::Path, own: Option<&std::path::Path>) -> bool
 
 /// Run one unmanned converge, fan the result out to logs + Telegram, then
 /// re-persist drift-state so metrics reflect convergence immediately. Always
-/// `force = false` (a Severe drift is never auto-applied — it raises a "needs
+/// `force = false` (a Severe drift is never auto-applied: it raises a "needs
 /// human review" alert and mutates nothing) and fail-fast
 /// (`continue_on_error = false`). Never returns an error: a failed tick must not
 /// kill the watch loop.
@@ -850,7 +850,7 @@ async fn run_auto_converge(
     }
 }
 
-/// Best-effort Telegram alert — a send failure is logged, never propagated.
+/// Best-effort Telegram alert: a send failure is logged, never propagated.
 async fn tg_alert(telegram: Option<&Arc<crate::hitl::telegram::TelegramGateway>>, msg: &str) {
     if let Some(tg) = telegram {
         if let Err(e) = tg.send_message(msg).await {
@@ -1108,7 +1108,7 @@ mod tests {
     use crate::state::model::ClusterState;
     use crate::state::test_support::RecordingClient;
 
-    /// N distinct pool deletes — the shape an emptied/reverted desired-state repo
+    /// N distinct pool deletes: the shape an emptied/reverted desired-state repo
     /// diffs to.
     fn n_pool_deletes(n: usize) -> Vec<Change> {
         (0..n)
@@ -1287,7 +1287,7 @@ mod tests {
 
 #[cfg(test)]
 mod supervision_tests {
-    /// #264 — the supervisor must watch its components, not just the
+    /// #264: the supervisor must watch its components, not just the
     /// shutdown signal.
     ///
     /// Asserted against the source because the behaviour needs a real
@@ -1320,7 +1320,7 @@ mod supervision_tests {
         );
     }
 
-    /// Aborting our own components is not a fault — only an exit the
+    /// Aborting our own components is not a fault: only an exit the
     /// component chose counts.
     #[test]
     fn our_own_abort_is_not_reported_as_a_failure() {

@@ -21,13 +21,13 @@ use crate::api::PxClient;
 use crate::state;
 
 /// Local output-format choice for `state export`. Independent of the
-/// global `--format` flag because TOML isn't part of `OutputFormat` —
+/// global `--format` flag because TOML isn't part of `OutputFormat`.
 /// `state export` is the only command that emits TOML, so the format
 /// surface stays here rather than bleeding into the global enum.
 #[derive(Debug, Clone, Copy, ValueEnum, Default)]
 pub enum ExportFormat {
-    /// TOML (default). The canonical format for the `GitOps` workflow
-    /// — diff-stable byte-for-byte across runs against an unchanged
+    /// TOML (default). The canonical format for the `GitOps` workflow,
+    /// diff-stable byte-for-byte across runs against an unchanged
     /// cluster.
     #[default]
     Toml,
@@ -41,7 +41,7 @@ pub enum StateCommand {
     ///
     /// Supported resources: `pools`, `acl`, `storage`, `backup-jobs`,
     /// `firewall-cluster`, `notifications`, `all` (every supported
-    /// family). HA groups land per the ladder in epic #74.
+    /// family).
     ///
     /// Every collection is sorted by its identity field on the way
     /// out, so two exports of an unchanged cluster differ only in
@@ -56,7 +56,6 @@ pub enum StateCommand {
     Export {
         /// Resource family to export. Valid: `pools`, `acl`, `storage`,
         /// `backup-jobs`, `firewall-cluster`, `notifications`, `all`.
-        /// More families coming — see issue #74.
         #[arg(long, default_value = "pools")]
         resource: String,
 
@@ -65,7 +64,7 @@ pub enum StateCommand {
         /// JSON is for piping into `jq` and other programmatic
         /// consumers. Distinct from the global `--format` flag,
         /// which controls how proxxx's normal table/json/plain
-        /// output is rendered — state export bypasses that pipeline
+        /// output is rendered: state export bypasses that pipeline
         /// and writes the document directly to stdout.
         #[arg(long, value_enum, default_value_t = ExportFormat::Toml)]
         output: ExportFormat,
@@ -77,9 +76,9 @@ pub enum StateCommand {
     /// structured array of `Change` objects for tooling.
     ///
     /// Exit code:
-    ///   0 — live state already matches declared (no changes)
-    ///   2 — changes exist (the apply layer would have work to do)
-    ///   1 — error (file unreadable, PVE unreachable, etc.)
+    ///   0: live state already matches declared (no changes)
+    ///   2: changes exist (the apply layer would have work to do)
+    ///   1: error (file unreadable, PVE unreachable, etc.)
     ///
     /// CI-friendly: a `state diff` step in a pipeline can gate a
     /// merge on "declared state matches live", catching drift before
@@ -102,21 +101,21 @@ pub enum StateCommand {
     /// change: `applied`, `skipped` (with reason), or `failed`.
     ///
     /// Safety model:
-    ///   --dry-run             — never mutates; every change reports
+    ///   --dry-run            : never mutates; every change reports
     ///                           as `skipped (dry_run)`. Always safe.
-    ///   (no --prune)          — `delete` changes report as `skipped
+    ///   (no --prune)         : `delete` changes report as `skipped
     ///                           (prune_policy)`. Default behaviour.
-    ///   --prune               — actually delete resources absent from
+    ///   --prune              : actually delete resources absent from
     ///                           the declared file.
-    ///   (default)             — fail-fast: first failure halts the
+    ///   (default)            : fail-fast: first failure halts the
     ///                           apply; remainder reports as `skipped
     ///                           (aborted_by_prior)`.
-    ///   --continue-on-error   — keep going past failures.
+    ///   --continue-on-error  : keep going past failures.
     ///
     /// Exit code:
-    ///   0 — all changes applied or skipped without failure
-    ///   2 — at least one change failed
-    ///   1 — error (file unreadable, PVE unreachable, etc.)
+    ///   0: all changes applied or skipped without failure
+    ///   2: at least one change failed
+    ///   1: error (file unreadable, PVE unreachable, etc.)
     ///
     /// Pre-flight risk gates fire BEFORE any PVE call. Severe
     /// risks (deleting a non-empty pool, removing a root-equivalent
@@ -142,7 +141,7 @@ pub enum StateCommand {
         /// Path to the declared state TOML file.
         declared: PathBuf,
 
-        /// Preview only — never mutates. Every change reports as
+        /// Preview only: never mutates. Every change reports as
         /// `skipped (dry_run)`. Recommended for the first run on any
         /// declared state file.
         #[arg(long)]
@@ -150,7 +149,7 @@ pub enum StateCommand {
 
         /// Required to execute `delete` changes. Without this, deletes
         /// report as `skipped (prune_policy)`. Treat as a safety
-        /// interlock — opt in deliberately.
+        /// interlock: opt in deliberately.
         #[arg(long)]
         prune: bool,
 
@@ -173,12 +172,12 @@ pub enum StateCommand {
         /// Mutually informative with `--allow-risk`: --allow-risk
         /// bypasses the gate silently; --interactive lets the
         /// operator approve case-by-case. Don't use in CI pipelines
-        /// — there's no stdin.
+        /// : there's no stdin.
         #[arg(long)]
         interactive: bool,
 
         /// Allow applying a state file whose `[meta] profile` differs
-        /// from the resolved target profile (`#346`). Without this flag,
+        /// from the resolved target profile. Without this flag,
         /// a profile mismatch refuses with exit code 3 before touching PVE.
         #[arg(long)]
         allow_profile_mismatch: bool,
@@ -190,12 +189,12 @@ pub enum StateCommand {
 }
 
 /// Local output-format choice for `state apply`. Same rationale as
-/// `ExportFormat`/`DiffFormat` — TOML is not a meaningful apply
+/// `ExportFormat`/`DiffFormat`: TOML is not a meaningful apply
 /// output (the apply IS a sequence of outcomes, not a TOML
 /// document).
 #[derive(Debug, Clone, Copy, ValueEnum, Default)]
 pub enum ApplyOutputFormat {
-    /// Human-readable: one `<sigil> <resource>: <identity> — <status>`
+    /// Human-readable: one `<sigil> <resource>: <identity>: <status>`
     /// line per outcome.
     #[default]
     Text,
@@ -224,7 +223,7 @@ pub enum DiffFormat {
 ///
 /// Export prints the document directly to stdout in the requested
 /// format and returns `Value::Null` to skip the standard print
-/// pipeline — the document IS the output, re-serialising it through
+/// pipeline: the document IS the output, re-serialising it through
 /// `format::print` would either escape the TOML's newlines or wrap
 /// the JSON in an additional outer layer.
 #[allow(clippy::too_many_lines)] // audit #272: wide, flat dispatch — see Cargo.toml
@@ -414,7 +413,7 @@ pub async fn execute_state(client: &Arc<PxClient>, action: StateCommand) -> Resu
 /// Interactive HITL filter: prompt `[y/N]` for every change whose
 /// pre-flight risk is Severe; return only the approved subset.
 ///
-/// Notice/Warning-tier changes pass through unchanged — the gate
+/// Notice/Warning-tier changes pass through unchanged: the gate
 /// fires only on Severe so the operator isn't drowned in prompts
 /// for routine drift convergence.
 ///
@@ -487,11 +486,11 @@ pub(crate) fn interactive_hitl_filter(
 
 /// Render one apply outcome as a single human-readable line.
 ///
-/// Format: `<sigil> <resource>: <identity> — <status>`, with sigils
+/// Format: `<sigil> <resource>: <identity>: <status>`, with sigils
 /// matching `state::diff::summary_line` so the eye can correlate a
 /// diff line with the apply line that acted on it. The trailing
 /// status word is the discriminant of [`state::apply::ApplyResult`]
-/// — `applied` / `skipped (<reason>)` / `failed: <error>`.
+/// : `applied` / `skipped (<reason>)` / `failed: <error>`.
 pub(crate) fn apply_summary_line(o: &state::apply::ApplyOutcome) -> String {
     let diff_line = state::diff::summary_line(&o.change);
     match &o.result {

@@ -101,7 +101,7 @@ impl From<CfCli> for crate::api::types::RrdCf {
 #[derive(Debug, Subcommand)]
 pub enum MetricsCommand {
     /// Per-VM metrics. Auto-discovers which node owns the VMID unless
-    /// `--node` is supplied (faster — skips the cluster-wide scan).
+    /// `--node` is supplied (faster: skips the cluster-wide scan).
     Vm {
         vmid: u32,
         #[arg(long)]
@@ -151,7 +151,7 @@ pub enum MetricsCommand {
     },
     /// Start a Prometheus metrics exporter. Scrapes nodes, guests and
     /// storage from the PVE API on every pull and serves them in
-    /// Prometheus text format on GET /metrics. No auth — bind to
+    /// Prometheus text format on GET /metrics. No auth: bind to
     /// localhost and put a reverse proxy or firewall in front for
     /// production deployments.
     Serve {
@@ -163,7 +163,7 @@ pub enum MetricsCommand {
         port: u16,
     },
     /// Pre-rendered PNG graph reference (server-side path) for a guest.
-    /// Distinct from `vm`/`ct` which return numeric series — this is
+    /// Distinct from `vm`/`ct` which return numeric series: this is
     /// for UI/export pipelines wanting an existing image.
     RrdPng {
         vmid: u32,
@@ -310,13 +310,13 @@ pub enum NotificationMatcherCommand {
     Create {
         #[arg(long)]
         name: String,
-        /// Repeatable — endpoint/group names to deliver matched events to.
+        /// Repeatable: endpoint/group names to deliver matched events to.
         #[arg(long, required = true)]
         target: Vec<String>,
-        /// Repeatable — `field=pattern` clauses (e.g. `type=vzdump`).
+        /// Repeatable: `field=pattern` clauses (e.g. `type=vzdump`).
         #[arg(long)]
         match_field: Vec<String>,
-        /// Repeatable — severity filters (`error`, `warning`, etc.).
+        /// Repeatable: severity filters (`error`, `warning`, etc.).
         #[arg(long)]
         match_severity: Vec<String>,
         /// `all` (default) | `any`.
@@ -367,7 +367,7 @@ pub enum DisksCommand {
     },
     /// Full SMART output for one disk. Use the `devpath` from
     /// `disks list` (e.g. `/dev/sda`). For NVME the `attributes`
-    /// table is empty — the smartctl `text` blob carries the
+    /// table is empty: the smartctl `text` blob carries the
     /// data instead.
     Smart {
         #[arg(long)]
@@ -382,13 +382,13 @@ pub enum DisksCommand {
         node: String,
     },
     /// LVM-thin pools on the node. The `metadata_used / metadata_size`
-    /// ratio is the canary — at ~1.0 the thin pool stops accepting
+    /// ratio is the canary: at ~1.0 the thin pool stops accepting
     /// writes and every VM on top of it freezes.
     Lvmthin {
         #[arg(long)]
         node: String,
     },
-    /// ZFS pools on the node. Watch `health != "ONLINE"` — anything
+    /// ZFS pools on the node. Watch `health != "ONLINE"`: anything
     /// else (DEGRADED, FAULTED, REMOVED, UNAVAIL) is operator-actionable.
     Zfs {
         #[arg(long)]
@@ -401,7 +401,7 @@ pub enum HaCommand {
     /// List HA groups (PVE-version-tolerant: hits `/cluster/ha/rules`
     /// on PVE 9, falls back to `/cluster/ha/groups` semantics).
     Groups,
-    /// Hit the LITERAL `/cluster/ha/groups` path (PVE 8 only — on
+    /// Hit the LITERAL `/cluster/ha/groups` path (PVE 8 only: on
     /// PVE 9 this returns 500 because the path was migrated to
     /// `/cluster/ha/rules`).
     GroupsLegacy,
@@ -445,7 +445,7 @@ pub enum HaCommand {
     Resources,
     /// Show the HA manager runtime status (raw CRM internal state).
     Status,
-    /// User-facing live HA status — heterogeneous list mixing per-node,
+    /// User-facing live HA status: heterogeneous list mixing per-node,
     /// per-service, and master/quorum rows. Higher-level than `status`.
     StatusCurrent,
     /// "What if?" preview: where does each resource land if a node fails?
@@ -467,7 +467,7 @@ pub enum ReplicationCommand {
     },
 }
 
-/// Feature #8 — alerts CLI dispatch.
+/// Feature #8: alerts CLI dispatch.
 #[allow(clippy::too_many_lines)] // audit #272: wide, flat dispatch — see Cargo.toml
 pub async fn execute_alerts(
     client: &Arc<crate::api::PxClient>,
@@ -787,7 +787,7 @@ fn guest_label(vmid: u32, gt: crate::api::types::GuestType, node: &str) -> Strin
     format!("{kind} {vmid} on {node}")
 }
 
-/// Hill 3b — time-series metrics CLI. Default emits a Unicode block
+/// Hill 3b: time-series metrics CLI. Default emits a Unicode block
 /// sparkline + min/max/avg over the chosen field; `--format json`
 /// short-circuits and returns the raw rrddata. Auto-discovers the
 /// owning node when the user omits `--node` for vm/ct.
@@ -1218,11 +1218,11 @@ pub async fn execute_notifications(
     }
 }
 
-/// Mountain #1 — storage health surface.
+/// Mountain #1: storage health surface.
 ///
 /// All five subcommands are pure read-through to the corresponding
 /// PVE endpoint; the CLI emits the typed response as JSON. The TUI
-/// integration (renderer + sparklines) is a separate iteration —
+/// integration (renderer + sparklines) is a separate iteration.
 /// here we land the data layer + CLI access first.
 ///
 /// Exit code is always 0 on a successful API call (even an empty
@@ -1258,7 +1258,7 @@ pub async fn execute_disks(
     }
 }
 
-/// Feature #5 — HA console CLI.
+/// Feature #5: HA console CLI.
 #[allow(clippy::too_many_lines)] // audit #272: wide, flat dispatch — see Cargo.toml
 pub async fn execute_ha(
     client: &Arc<crate::api::PxClient>,

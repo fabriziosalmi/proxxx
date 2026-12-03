@@ -74,7 +74,7 @@ pub enum AccessCommand {
         #[arg(long)]
         expire: Option<u64>,
     },
-    /// Delete a user. PVE refuses if the user owns API tokens —
+    /// Delete a user. PVE refuses if the user owns API tokens.
     /// revoke those first via `proxxx token revoke`.
     #[command(name = "user-delete")]
     UserDelete {
@@ -89,7 +89,7 @@ pub enum AccessCommand {
         #[arg(long)]
         comment: Option<String>,
     },
-    /// Delete a group. PVE refuses if any user is still a member —
+    /// Delete a group. PVE refuses if any user is still a member.
     /// remove members first via `proxxx access user-update --groups <new-csv>`.
     #[command(name = "group-delete")]
     GroupDelete {
@@ -135,7 +135,7 @@ pub enum AccessCommand {
         yes: bool,
     },
     /// Effective permissions tree for a user (or self) on a path
-    /// (or all paths). Hits `/access/permissions` directly — no SSH
+    /// (or all paths). Hits `/access/permissions` directly: no SSH
     /// dependency, unlike the `proxxx perms` shellout.
     Permissions {
         /// User id (e.g. `alice@pve`). Default: current ticket's user.
@@ -150,7 +150,7 @@ pub enum AccessCommand {
     /// (typically root@pam).
     Password {
         userid: String,
-        /// New password. Use shell history care — passes via `PUT` body.
+        /// New password. Use shell history care: passes via `PUT` body.
         #[arg(long)]
         password: String,
     },
@@ -160,7 +160,7 @@ pub enum AccessCommand {
 pub enum TokenCommand {
     /// List tokens for a user.
     List { userid: String },
-    /// Create a new token. The secret is printed ONCE — capture it,
+    /// Create a new token. The secret is printed ONCE: capture it,
     /// proxxx can't recover it later.
     Create {
         userid: String,
@@ -182,11 +182,11 @@ pub enum TokenCommand {
         yes: bool,
     },
     /// Bootstrap a new API token over SSH (`pveum`), grant an ACL role, and store
-    /// the secret directly in a `0600` file or OS keychain without ever printing it (`#330`).
+    /// the secret directly in a `0600` file or OS keychain without ever printing it.
     Bootstrap(crate::cli::token_bootstrap::TokenBootstrapArgs),
 }
 
-/// Feature #10 — read-only access browse.
+/// Feature #10: read-only access browse.
 #[allow(clippy::too_many_lines)] // audit #272: wide, flat dispatch — see Cargo.toml
 pub async fn execute_access(
     client: &Arc<crate::api::PxClient>,
@@ -414,7 +414,7 @@ pub async fn execute_access(
     }
 }
 
-/// Feature #10 — token CRUD.
+/// Feature #10: token CRUD.
 pub async fn execute_token(
     client: &Arc<crate::api::PxClient>,
     action: TokenCommand,
@@ -472,7 +472,7 @@ pub async fn execute_token(
     }
 }
 
-/// Feature #10 — effective permissions via SSH shell-out (Option A).
+/// Feature #10: effective permissions via SSH shell-out (Option A).
 /// Narrow read-side view over [`crate::api::ProxmoxGateway`] for checking
 /// whether a user exists (`GET /access/users/{userid}`).
 #[async_trait::async_trait]
@@ -707,7 +707,7 @@ mod shell_quote_tests {
         assert_eq!(val["paths"], serde_json::json!([]));
     }
 
-    /// (Gemini audit) — single-quote wrapping is mathematically
+    /// (Gemini audit): single-quote wrapping is mathematically
     /// injection-proof. Inside single quotes, bash interprets nothing
     /// except another single quote (which we escape via the
     /// close-escape-reopen idiom `'\''`).
@@ -757,7 +757,7 @@ mod shell_quote_tests {
     }
 }
 
-/// Property tests on `shell_quote` — the function defends shell-out
+/// Property tests on `shell_quote`: the function defends shell-out
 /// to `pveum` against a hostile userid (Audit phase 5.13). The unit
 /// tests above pin specific known-attack payloads. These proptests
 /// pin the structural contract for ANY UTF-8 input: the output must
@@ -784,7 +784,7 @@ mod shell_quote_proptests {
     ///   * single-quoted path: `'…'` with embedded `'\''` escapes.
     ///
     /// Returns `None` if the output doesn't match the expected shape
-    /// (which itself is a test failure — the safety contract is
+    /// (which itself is a test failure: the safety contract is
     /// "output IS one of these two shapes").
     fn bash_dequote(out: &str) -> Option<String> {
         if out.is_empty() {
@@ -906,7 +906,7 @@ mod shell_quote_proptests {
         /// No raw shell metachar outside the protective quoting. The
         /// dangerous bash metachars (`;`, `|`, `&`, `$`, `` ` ``, `(`,
         /// `)`, `<`, `>`, newline) must NEVER appear in the bare
-        /// (unquoted) output — that's the entire point of the safe-
+        /// (unquoted) output: that's the entire point of the safe-
         /// char allowlist. If any of them are in the input, the
         /// output must use the quoted form.
         #[test]

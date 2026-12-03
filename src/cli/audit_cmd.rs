@@ -41,10 +41,8 @@ pub enum AuditAction {
     /// The current key is archived beside the primary under a
     /// timestamped id and every existing row is re-pointed at it, so
     /// `audit verify` keeps checking those rows against the key that
-    /// actually signed them. Before this existed, rotating meant
-    /// deleting the key and starting a new chain — which destroyed the
-    /// verifiability of exactly the history an investigation needs, so
-    /// in practice the key was permanent (audit #281).
+    /// actually signed them. Rotating does not start a new chain, so the
+    /// history an investigation needs stays verifiable.
     ///
     /// Rotate after a host compromise, or on whatever schedule your
     /// policy sets. Back up the retired keys: without them the rows they
@@ -124,7 +122,7 @@ pub fn execute_verify() -> Result<(Value, i32)> {
     ))
 }
 
-/// `proxxx audit rotate-key` — see [`AuditAction::RotateKey`].
+/// `proxxx audit rotate-key`: see [`AuditAction::RotateKey`].
 ///
 /// # Errors
 /// When there is no key to rotate, or the archive/write fails.

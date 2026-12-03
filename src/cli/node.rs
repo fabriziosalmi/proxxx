@@ -20,23 +20,23 @@ pub enum NodeShellKind {
 #[derive(Debug, Subcommand)]
 pub enum NodeCommand {
     /// Start every auto-start guest on the node (`onboot=1` config).
-    /// Returns one UPID for the whole batch — track via
+    /// Returns one UPID for the whole batch: track via
     /// `proxxx tasks`. Sequenced PVE-side by `bootorder`.
     Startall {
         /// Target node name (e.g. `pve1`).
         node: String,
     },
     /// Graceful shutdown of every running guest on the node.
-    /// Destructive — requires `--yes` (#399).
+    /// Destructive: requires `--yes`.
     Stopall {
         node: String,
         /// Required: confirms bulk shutdown of all running guests on the node
         #[arg(long)]
         yes: bool,
     },
-    /// Suspend every running guest (PVE 8+). On older PVE versions the
-    /// endpoint 404s and the call surfaces `ApiError::NotFound`.
-    /// Destructive — requires `--yes` (#399).
+    /// Suspend every running guest (PVE 8+). Older PVE versions have no
+    /// such endpoint and the command fails as not found (exit 5).
+    /// Destructive: requires `--yes`.
     Suspendall {
         node: String,
         /// Required: confirms bulk suspend of all running guests on the node
@@ -55,7 +55,7 @@ pub enum NodeCommand {
 }
 
 /// System-level configuration per node. These endpoints land under
-/// `/api2/json/nodes/{node}/...` rather than `/cluster/...` — the
+/// `/api2/json/nodes/{node}/...` rather than `/cluster/...`: the
 /// scope is one host. Grouped under `node-system <node> ...` because
 /// in practice a sysadmin walking into "this node is misbehaving"
 /// reaches for several of them in the same maintenance window
@@ -86,11 +86,11 @@ pub enum NodeSystemCommand {
     /// Page through the node's syslog, oldest line first.
     ///
     /// Without `--start` or `--since` PVE starts at the first line since
-    /// boot, not at the end (measured on PVE 9.1.1, audit #385). Lines
+    /// boot, not at the end (measured on PVE 9.1.1). Lines
     /// are numbered for paging. For the newest lines use
     /// `node-system <node> journal --lastentries <n>`.
     Syslog {
-        /// 1-indexed start cursor — pass back the last `n` from the
+        /// 1-indexed start cursor: pass back the last `n` from the
         /// previous response to paginate forward.
         #[arg(long)]
         start: Option<u64>,
@@ -103,7 +103,7 @@ pub enum NodeSystemCommand {
         #[arg(long)]
         service: Option<String>,
     },
-    /// NTP / timezone — `get` reports clock + zone, `set` updates
+    /// NTP / timezone: `get` reports clock + zone, `set` updates
     /// timezone (clock itself is NTP-driven).
     #[command(subcommand)]
     Time(NodeTimeCommand),
@@ -112,7 +112,7 @@ pub enum NodeSystemCommand {
     /// Subscription state + key management.
     #[command(subcommand)]
     Subscription(NodeSubscriptionCommand),
-    /// pveproxy TLS certificates — list, upload custom, delete custom,
+    /// pveproxy TLS certificates: list, upload custom, delete custom,
     /// order ACME.
     #[command(subcommand)]
     Cert(NodeCertCommand),
@@ -149,7 +149,7 @@ pub enum NodeHostsCommand {
         /// Literal file content (use shell quoting for newlines).
         #[arg(long)]
         data: String,
-        /// SHA-1 digest from a prior `get` — required unless
+        /// SHA-1 digest from a prior `get`: required unless
         /// `--no-check` is passed.
         #[arg(long)]
         digest: Option<String>,
@@ -172,7 +172,7 @@ pub enum NodeTimeCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum NodeSubscriptionCommand {
-    /// Show current subscription state — status, level, due date.
+    /// Show current subscription state: status, level, due date.
     Get,
     /// Set the subscription key. PVE validates against the licensing
     /// server inline; failure surfaces as an API error.
@@ -182,7 +182,7 @@ pub enum NodeSubscriptionCommand {
     },
     /// Force re-validate of the existing key (e.g. after a network blip).
     Refresh,
-    /// Remove the subscription key. Destructive — requires `--yes`.
+    /// Remove the subscription key. Destructive: requires `--yes`.
     Delete {
         #[arg(long)]
         yes: bool,
@@ -213,7 +213,7 @@ pub enum NodeCertCommand {
         #[arg(long)]
         yes: bool,
     },
-    /// Trigger ACME order/renewal. Returns a UPID (long task —
+    /// Trigger ACME order/renewal. Returns a UPID (long task.
     /// DNS-01 / HTTP-01 round-trips with the CA).
     AcmeOrder {
         /// Renew even if the existing cert isn't near expiry.
@@ -243,7 +243,7 @@ pub enum HwCommand {
     },
 }
 
-/// Hill B — bulk node power. Each subcommand is a single POST to PVE;
+/// Hill B: bulk node power. Each subcommand is a single POST to PVE;
 /// returns the batch UPID for `proxxx tasks` follow-up.
 pub async fn execute_node(
     client: &Arc<crate::api::PxClient>,

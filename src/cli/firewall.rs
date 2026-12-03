@@ -25,7 +25,7 @@ pub enum FirewallScope {
         node: String,
     },
     /// Rules attached to a guest's NIC chain (resolved automatically
-    /// from VMID — works for QEMU and LXC).
+    /// from VMID: works for QEMU and LXC).
     Guest {
         /// Guest VMID
         vmid: u32,
@@ -34,7 +34,7 @@ pub enum FirewallScope {
 
 /// Cluster firewall CRUD: aliases (named CIDRs), security groups
 /// (rule bundles), ipsets (CIDR collections), and the global options.
-/// Splits into four sub-trees so the help text stays grokable — each
+/// Splits into four sub-trees so the help text stays grokable: each
 /// resource has its own list/create/delete plus resource-specific
 /// extras (e.g. `ipset add-cidr`).
 #[derive(Debug, Subcommand)]
@@ -61,7 +61,7 @@ pub enum FirewallAliasCommand {
     Create {
         #[arg(long)]
         name: String,
-        /// CIDR or single IP — e.g. `10.0.0.0/8` or `192.168.1.1`.
+        /// CIDR or single IP: e.g. `10.0.0.0/8` or `192.168.1.1`.
         #[arg(long)]
         cidr: String,
         #[arg(long)]
@@ -111,7 +111,7 @@ pub enum FirewallGroupCommand {
         #[arg(long)]
         yes: bool,
     },
-    /// List the rules contained in a security group — same shape as
+    /// List the rules contained in a security group: same shape as
     /// `proxxx firewall --scope cluster`, but filtered to one group.
     Rules { group: String },
 }
@@ -143,7 +143,7 @@ pub enum FirewallIpsetCommand {
         #[arg(long)]
         cidr: String,
         /// Invert membership for this CIDR (carves an exception out of
-        /// a broader range — `nomatch=1` in PVE terms).
+        /// a broader range: `nomatch=1` in PVE terms).
         #[arg(long, default_value_t = false)]
         nomatch: bool,
         #[arg(long)]
@@ -167,7 +167,7 @@ pub enum FirewallOptionsCommand {
     /// Update one or more cluster-wide firewall options. Refuses no-op
     /// calls (at least one field must change).
     Set {
-        /// Master switch — `0` disables the entire cluster firewall.
+        /// Master switch: `0` disables the entire cluster firewall.
         #[arg(long)]
         enable: Option<bool>,
         /// `ACCEPT` | `REJECT` | `DROP` (case-sensitive on PVE).
@@ -272,7 +272,7 @@ pub enum GuestFirewallOptionsCommand {
     },
 }
 
-/// Cluster hardware mapping CRUD — split by device class because the
+/// Cluster hardware mapping CRUD: split by device class because the
 /// PCI shape carries the mediated-device flag (vGPU) that USB doesn't.
 #[derive(Debug, Subcommand)]
 pub enum ClusterMappingCommand {
@@ -405,7 +405,7 @@ pub async fn execute_firewall(
 /// overrides, with `Box::leak` providing the static lifetime needed
 /// for the `&[(&str, &str)]` shape `PxClient` takes. Acceptable here
 /// because the process exits immediately after dispatching one CLI
-/// invocation — the leak is bounded.
+/// invocation: the leak is bounded.
 #[allow(clippy::too_many_lines)]
 pub async fn execute_firewall_cluster(
     client: &Arc<crate::api::PxClient>,

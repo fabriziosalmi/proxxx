@@ -51,7 +51,7 @@ pub enum ReconcileCommand {
         json: bool,
     },
 
-    /// Converge the live cluster toward a desired-state source — the WRITE
+    /// Converge the live cluster toward a desired-state source: the WRITE
     /// half of reconcile. Resolves drift exactly like `reconcile run`, then
     /// applies it with the same pre-flight safety gate as `state apply`.
     /// Always rehearse with `--dry-run` first.
@@ -73,13 +73,13 @@ pub enum ReconcileCommand {
         #[arg(long, default_value = "state.toml")]
         path: PathBuf,
 
-        /// Preview only — never mutates. Every change reports as
+        /// Preview only: never mutates. Every change reports as
         /// `skipped (dry_run)`. Run this first on any new source.
         #[arg(long)]
         dry_run: bool,
 
         /// Required to execute `delete` changes. Without it, deletes report as
-        /// `skipped (prune_policy)` — a safety interlock, opt in deliberately.
+        /// `skipped (prune_policy)`: a safety interlock, opt in deliberately.
         #[arg(long)]
         prune: bool,
 
@@ -94,12 +94,12 @@ pub enum ReconcileCommand {
         allow_risk: bool,
 
         /// Prompt `[y/N]` on stdin for every Severe-risk change. Pair with
-        /// `--allow-risk`. No stdin in CI — don't use it there.
+        /// `--allow-risk`. No stdin in CI: don't use it there.
         #[arg(long)]
         interactive: bool,
 
         /// Allow converging toward a state file whose `[meta] profile`
-        /// differs from the resolved target profile (`#346`). Without this
+        /// differs from the resolved target profile. Without this
         /// flag, a profile mismatch refuses with exit code 3 before touching PVE.
         #[arg(long)]
         allow_profile_mismatch: bool,
@@ -167,7 +167,7 @@ async fn run(
     Ok((Value::Null, exit))
 }
 
-/// `reconcile converge` — the WRITE half. Resolve drift from `source` exactly
+/// `reconcile converge`: the WRITE half. Resolve drift from `source` exactly
 /// like `reconcile run`, then apply it through the shared converge core (same
 /// pre-flight safety gate as `state apply`). Exit codes mirror `state apply`:
 /// 0 ok, 2 any change Failed, 6 Severe-risk refusal, 8 read-only / freeze lock.
@@ -272,7 +272,7 @@ fn print_converge_text(source: &str, profile: &str, report: &state::converge::Co
 /// source, export live state across every family, and diff. Read-only.
 ///
 /// A thin wrapper over [`compute_drift_checked`] that warns on `[meta] profile`
-/// mismatch (`enforce_profile_match = false`) and drops the live state —
+/// mismatch (`enforce_profile_match = false`) and drops the live state.
 /// the detect-only callers don't need it.
 pub(crate) async fn compute_drift(
     client: &PxClient,
@@ -422,7 +422,7 @@ fn read_state_file(file: &Path) -> Result<String> {
 
 /// Shallow-clone `url` into a fresh temp dir via the system `git`. The
 /// returned `TempDir` owns the clone and removes it on drop. Shelling
-/// out keeps proxxx's single-static-binary shape — no git library dep.
+/// out keeps proxxx's single-static-binary shape: no git library dep.
 async fn clone_git_source(url: &str) -> Result<tempfile::TempDir> {
     let tmp = tempfile::TempDir::new().context("creating temp dir for git clone")?;
     let output = tokio::process::Command::new("git")

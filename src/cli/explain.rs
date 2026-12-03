@@ -34,7 +34,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// One entry in the bundled knowledge base. `'static` everywhere so
-/// the table is a true compile-time constant — zero runtime cost on
+/// the table is a true compile-time constant: zero runtime cost on
 /// every other command path.
 #[derive(Debug, Clone, Serialize)]
 pub struct ExplainEntry {
@@ -44,7 +44,7 @@ pub struct ExplainEntry {
     /// One-line title, capitalised, no trailing period.
     pub title: &'static str,
     /// 1-3 sentence explanation of what causes this error. No fix
-    /// hints here — those live in `fixes`.
+    /// hints here: those live in `fixes`.
     pub cause: &'static str,
     /// Numbered fixes in priority order. Each is a short imperative
     /// sentence ("Re-run `proxxx init --interactive`."). Concrete enough
@@ -60,7 +60,7 @@ pub struct ExplainEntry {
     pub references: &'static [&'static str],
 }
 
-/// The bundled knowledge base. **Order matters** — entries are
+/// The bundled knowledge base. **Order matters**: entries are
 /// displayed in declaration order when `proxxx explain` is run
 /// without an argument (the catalog listing).
 ///
@@ -303,7 +303,7 @@ pub enum ExplainFormat {
 }
 
 /// Arguments for `proxxx explain`. Unlike most CLI commands, this is
-/// flat (no subcommand) — `proxxx explain unauthorized` reads more
+/// flat (no subcommand): `proxxx explain unauthorized` reads more
 /// naturally than `proxxx explain lookup unauthorized`.
 #[derive(Debug, clap::Args)]
 pub struct ExplainArgs {
@@ -323,7 +323,7 @@ pub struct ExplainArgs {
     pub output: ExplainFormat,
 }
 
-/// Type alias kept for the dispatch table — `Command::Explain {
+/// Type alias kept for the dispatch table: `Command::Explain {
 /// action: ExplainCommand }` is the existing pattern in `cli/mod.rs`.
 pub type ExplainCommand = ExplainArgs;
 
@@ -334,7 +334,7 @@ pub type ExplainCommand = ExplainArgs;
 use Subcommand as _Subcommand;
 
 /// Execute `proxxx explain …`. Returns `Value::Null` so the standard
-/// print pipeline is skipped — we write directly to stdout.
+/// print pipeline is skipped: we write directly to stdout.
 pub fn execute_explain(args: ExplainArgs) -> Result<(Value, i32)> {
     // No id → print the catalog and exit 0.
     let Some(id) = args.id else {
@@ -448,7 +448,7 @@ fn print_json(e: &ExplainEntry) -> Result<()> {
 }
 
 /// Soft-wrap a single string into a multi-line indented block. We
-/// keep this simple — split on whitespace, accumulate ≤ 76 chars per
+/// keep this simple: split on whitespace, accumulate ≤ 76 chars per
 /// line, prepend the indent to each continuation line. Good enough
 /// for the cause-paragraph, the only place it's used.
 fn wrap_indent(text: &str, continuation_indent: &str) -> String {

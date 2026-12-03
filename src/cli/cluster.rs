@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 /// Pool CRUD. Member changes (`add`/`remove`) split out so the operator
 /// doesn't have to type `vms=` / `storage=` / `delete=1` form params
-/// directly — typed flags compose into them.
+/// directly: typed flags compose into them.
 #[derive(Debug, Subcommand)]
 pub enum PoolCommand {
     /// List every pool in the cluster.
@@ -49,7 +49,7 @@ pub enum PoolCommand {
         comment: String,
     },
     /// Delete an empty pool. PVE rejects with 400 if there are still
-    /// members — `remove-members` first.
+    /// members: `remove-members` first.
     Delete {
         poolid: String,
         #[arg(long)]
@@ -57,7 +57,7 @@ pub enum PoolCommand {
     },
 }
 
-/// Cluster-wide config. Just `get` + `set` — most operators read once,
+/// Cluster-wide config. Just `get` + `set`: most operators read once,
 /// edit a few fields, walk away. `--raw KEY=VAL` covers the long tail
 /// of less-common knobs (crs, fencing, u2f schema).
 #[derive(Debug, Subcommand)]
@@ -108,7 +108,7 @@ pub enum ClusterBootstrapCommand {
     #[command(subcommand)]
     /// The corosync quorum device (`QDevice`).
     Qdevice(ClusterQdeviceCommand),
-    /// Inspect corosync totem transport config (read-only — totem
+    /// Inspect corosync totem transport config (read-only: totem
     /// changes go through `/etc/pve/corosync.conf` editing).
     Totem,
 }
@@ -134,13 +134,13 @@ pub enum CorosyncNodesCommand {
         /// Quorum votes for this node (default 1).
         #[arg(long)]
         votes: Option<u32>,
-        /// Skip safety checks (dangerous — only for recovery).
+        /// Skip safety checks (dangerous: only for recovery).
         #[arg(long, default_value_t = false)]
         force: bool,
         #[arg(long)]
         raw: Vec<String>,
     },
-    /// Remove a node from corosync membership. Destructive — requires `--yes`.
+    /// Remove a node from corosync membership. Destructive: requires `--yes`.
     Remove {
         node: String,
         #[arg(long)]
@@ -160,7 +160,7 @@ pub enum ClusterJoinCommand {
     /// Actually join an existing cluster from the new-node side.
     /// Needs the target cluster's hostname + a root password + the
     /// cert fingerprint (use `info` on the target side first).
-    /// Returns a UPID — corosync restart involved.
+    /// Returns a UPID: corosync restart involved.
     Join {
         /// Target cluster node hostname/IP.
         #[arg(long)]
@@ -221,7 +221,7 @@ pub enum ClusterQdeviceCommand {
         #[arg(long)]
         raw: Vec<String>,
     },
-    /// Remove the quorum device. Destructive — requires `--yes`.
+    /// Remove the quorum device. Destructive: requires `--yes`.
     /// Returns a UPID.
     Delete {
         #[arg(long)]
@@ -348,7 +348,7 @@ impl ResourceKind {
     }
 }
 
-/// `proxxx cluster-resources [--kind ...]` — dump the single-shot
+/// `proxxx cluster-resources [--kind ...]`: dump the single-shot
 /// cluster-wide resource list. The PVE web UI's main dashboard query.
 pub async fn execute_resources(
     client: &Arc<crate::api::PxClient>,
@@ -367,7 +367,7 @@ pub async fn execute_resources(
     ))
 }
 
-/// `proxxx pve-version` — PVE API version + git rev. Output is the
+/// `proxxx pve-version`: PVE API version + git rev. Output is the
 /// typed shape so it's easy to grep with jq for compat-gating scripts.
 /// (Distinct from `proxxx version` which reports proxxx's own binary
 /// version + build metadata.)
@@ -377,7 +377,7 @@ pub async fn execute_pve_version(client: &Arc<crate::api::PxClient>) -> Result<(
     Ok((serde_json::to_value(v)?, 0))
 }
 
-/// `proxxx cluster-config {get|set}` — global cluster options.
+/// `proxxx cluster-config {get|set}`: global cluster options.
 pub async fn execute_config(
     client: &Arc<crate::api::PxClient>,
     action: ClusterConfigCommand,
@@ -450,7 +450,7 @@ pub async fn execute_config(
     }
 }
 
-/// `proxxx cluster-log [--max N]` — recent cluster events. Newest
+/// `proxxx cluster-log [--max N]`: recent cluster events. Newest
 /// first. Useful for "what happened around 14:30 yesterday" diagnostics.
 pub async fn execute_log(
     client: &Arc<crate::api::PxClient>,
