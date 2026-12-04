@@ -169,7 +169,7 @@ log ""
 log "[step 1] state apply: CREATE 2 resources + 2 rules (single proxxx call)"
 out=$("$BIN" state apply "$DECL" 2>&1)
 log "$out"
-applied=$(echo "$out" | grep -c "— applied")
+applied=$(echo "$out" | grep -c ": applied")
 if [[ "$applied" -eq 4 ]]; then
     ok "step 1: 2 resources + 2 rules applied (epic #74 epilogue: self-contained GitOps loop)"
 else
@@ -205,7 +205,7 @@ log ""
 log "[step 4] state apply --allow-risk (the type-on-PUT fix path)"
 out=$("$BIN" state apply "$DECL" --allow-risk 2>&1)
 log "$out"
-if echo "$out" | grep -q "^~ ha_rule: proxxx-e2e-pin — applied"; then
+if echo "$out" | grep -q "^~ ha_rule: proxxx-e2e-pin: applied"; then
     ok "step 4: strict-flip PUT applied (type-on-PUT bug fixed)"
 else
     bad "step 4: expected ~ applied for proxxx-e2e-pin"
@@ -227,12 +227,12 @@ log ""
 log "[step 6] restore baseline (--prune --allow-risk) — deletes 2 rules + 2 resources"
 out=$("$BIN" state apply "$BASELINE" --prune --allow-risk 2>&1)
 log "$out"
-# Apply emits one `- <family>: <id> — applied` line per delete. The v0.7.3
+# Apply emits one `- <family>: <id>: applied` line per delete. The v0.7.3
 # 404-tolerant `apply_ha_rule_delete` means an already-purged rule (PVE
 # auto-cleaned it when its referenced resource was deleted first) still
-# surfaces as `— applied` from proxxx's perspective.
-deleted_rules=$(echo "$out" | grep -c "^- ha_rule:.*— applied")
-deleted_resources=$(echo "$out" | grep -c "^- ha_resource:.*— applied")
+# surfaces as `: applied` from proxxx's perspective.
+deleted_rules=$(echo "$out" | grep -c "^- ha_rule:.*: applied")
+deleted_resources=$(echo "$out" | grep -c "^- ha_resource:.*: applied")
 total_deleted=$((deleted_rules + deleted_resources))
 if [[ "$total_deleted" -eq 4 ]]; then
     ok "step 6: 2 rules + 2 resources pruned (total 4)"

@@ -270,8 +270,8 @@ pub async fn execute_serial(
 ///
 /// Resolution order:
 ///   1. `[ssh.guests."<vmid>"]` in config.toml: explicit override
-///   2. Auto-discovery via QGA (QEMU) or `/lxc/N/interfaces` (LXC)
-///     : uses [ssh].user / [ssh].`key_path` as defaults.
+///   2. Auto-discovery via QGA (QEMU) or `/lxc/N/interfaces` (LXC):
+///     uses [ssh].user / [ssh].`key_path` as defaults.
 ///   3. Friendly error with paste-able TOML if both fail.
 pub async fn execute_ssh(
     client: &Arc<crate::api::PxClient>,

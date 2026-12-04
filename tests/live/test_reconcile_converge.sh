@@ -10,7 +10,7 @@
 #      the pool MUST still exist (drift still present, exit 2). Read-only.
 #   ③ `reconcile converge` (no --prune) → delete shows `skipped (prune_policy)`;
 #      the pool MUST still exist. The prune interlock holds.
-#   ④ `reconcile converge --prune` → the pool is deleted (`— applied`).
+#   ④ `reconcile converge --prune` → the pool is deleted (`: applied`).
 #   ⑤ `reconcile run` → in sync (exit 0). Convergence achieved.
 #   ⑥ `audit log` MUST carry a `reconcile_converge` entry (the unmanned-mutation
 #      trail; the CLI converge writes one HMAC-chained entry per dispatched run).
@@ -187,7 +187,7 @@ retry "$BIN" reconcile converge --source "$BASELINE" --dry-run
 log "$RETRY_OUT"
 out="$RETRY_OUT"
 retry "$BIN" reconcile run --source "$BASELINE"; still_drift=$?
-if echo "$out" | grep -q "pool: $POOL — skipped (dry_run)" && [[ $still_drift -eq 2 ]]; then
+if echo "$out" | grep -q "pool: $POOL: skipped (dry_run)" && [[ $still_drift -eq 2 ]]; then
     ok "step 2: dry-run skipped the delete and mutated nothing (drift still present)"
 else
     bad "step 2: expected skipped(dry_run) + surviving pool (drift exit 2), got drift=$still_drift"
@@ -200,7 +200,7 @@ retry "$BIN" reconcile converge --source "$BASELINE"
 log "$RETRY_OUT"
 out="$RETRY_OUT"
 retry "$BIN" reconcile run --source "$BASELINE"; still_drift=$?
-if echo "$out" | grep -q "pool: $POOL — skipped (prune_policy)" && [[ $still_drift -eq 2 ]]; then
+if echo "$out" | grep -q "pool: $POOL: skipped (prune_policy)" && [[ $still_drift -eq 2 ]]; then
     ok "step 3: prune interlock held the delete (drift still present)"
 else
     bad "step 3: expected skipped(prune_policy) + surviving pool, got drift=$still_drift"
@@ -212,10 +212,10 @@ log "[step 4] reconcile converge --prune → pool deleted"
 retry "$BIN" reconcile converge --source "$BASELINE" --prune
 rc=$?
 log "$RETRY_OUT"
-if echo "$RETRY_OUT" | grep -q "pool: $POOL — applied"; then
+if echo "$RETRY_OUT" | grep -q "pool: $POOL: applied"; then
     ok "step 4: '$POOL' pruned (delete applied)"
 else
-    bad "step 4: expected '$POOL — applied', got exit=$rc"
+    bad "step 4: expected '$POOL: applied', got exit=$rc"
 fi
 
 # ── ⑤ in sync ──
@@ -265,10 +265,10 @@ if [[ -n "$MEMBER_VMID" ]]; then
     retry "$BIN" reconcile converge --source "$BASELINE" --prune --allow-risk
     rc=$?
     log "$RETRY_OUT"
-    if echo "$RETRY_OUT" | grep -q "pool: $SEVERE_POOL — applied"; then
+    if echo "$RETRY_OUT" | grep -q "pool: $SEVERE_POOL: applied"; then
         ok "step 7b: --allow-risk applied the delete (operator override)"
     else
-        bad "step 7b: expected '$SEVERE_POOL — applied' with --allow-risk, got exit=$rc"
+        bad "step 7b: expected '$SEVERE_POOL: applied' with --allow-risk, got exit=$rc"
     fi
 else
     log ""

@@ -62,8 +62,8 @@ use crate::api::types::GuestType;
 use crate::api::{ProxmoxGateway, PxClient};
 use crate::cli::common::poll_task_until_done;
 
-/// One cloud-image entry in the bundled registry. All `'static`
-/// : the registry is a compile-time constant.
+/// One cloud-image entry in the bundled registry. All `'static`:
+/// the registry is a compile-time constant.
 #[derive(Debug, Clone, Serialize)]
 pub struct CloudImg {
     /// Stable kebab-case identifier the operator types. Embeds

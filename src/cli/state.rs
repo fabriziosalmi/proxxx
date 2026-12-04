@@ -171,8 +171,8 @@ pub enum StateCommand {
         /// Prompt `[y/N]` on stdin for every Severe-risk change.
         /// Mutually informative with `--allow-risk`: --allow-risk
         /// bypasses the gate silently; --interactive lets the
-        /// operator approve case-by-case. Don't use in CI pipelines
-        /// : there's no stdin.
+        /// operator approve case-by-case. Don't use in CI pipelines:
+        /// there's no stdin.
         #[arg(long)]
         interactive: bool,
 
@@ -489,8 +489,8 @@ pub(crate) fn interactive_hitl_filter(
 /// Format: `<sigil> <resource>: <identity>: <status>`, with sigils
 /// matching `state::diff::summary_line` so the eye can correlate a
 /// diff line with the apply line that acted on it. The trailing
-/// status word is the discriminant of [`state::apply::ApplyResult`]
-/// : `applied` / `skipped (<reason>)` / `failed: <error>`.
+/// status word is the discriminant of [`state::apply::ApplyResult`]:
+/// `applied`, `skipped (<reason>)` or `failed: <error>`.
 pub(crate) fn apply_summary_line(o: &state::apply::ApplyOutcome) -> String {
     let diff_line = state::diff::summary_line(&o.change);
     match &o.result {
