@@ -2575,7 +2575,7 @@ fn build_version_payload() -> serde_json::Value {
         .lines()
         .filter_map(|l| {
             let t = l.trim_start();
-            // Lines look like `    "RUSTSEC-2023-0071",`
+            // Lines look like `    "RUSTSEC-2026-0543",`
             if t.starts_with("\"RUSTSEC-") {
                 Some(
                     t.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-')
