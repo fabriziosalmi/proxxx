@@ -273,9 +273,14 @@ async fn metrics_port_publishes_the_daemon_component_health() {
         }
         tokio::time::sleep(Duration::from_millis(250)).await;
     };
-    for w in wanted {
-        assert!(body.contains(w), "missing {w:?} in:\n{body}");
-    }
+    // Name the missing series rather than echoing the scraped body, which
+    // CodeQL treats as untrusted input reaching the test log.
+    let missing: Vec<&str> = wanted
+        .iter()
+        .copied()
+        .filter(|w| !body.contains(w))
+        .collect();
+    assert!(missing.is_empty(), "missing from /metrics: {missing:?}");
 
     // The alerts loop records each completed iteration: registration sets
     // the first value, so only a later, larger one proves the loop ticks.
