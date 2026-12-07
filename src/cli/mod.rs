@@ -2410,7 +2410,7 @@ pub async fn execute(
         Command::Search { query, limit } => execute_search(&client, &query, limit).await,
         Command::Hitl { action } => match action {
             HitlCommand::Serve => {
-                hitl_serve(client, config).await?;
+                hitl_serve(client, config, None).await?;
                 Ok((serde_json::json!({"status": "HITL daemon stopped"}), 0))
             }
         },
@@ -2768,9 +2768,39 @@ async fn execute_delete(
     Ok((serde_json::Value::Array(results), exit))
 }
 
+/// The approver allowlist of the live config: the `[telegram]` section's
+/// `allowed_approvers`, or empty (refuse every callback) when the section or
+/// the list is gone.
+pub(crate) async fn refresh_approvers(
+    gateway: &mut crate::hitl::telegram::TelegramGateway,
+    handle: &crate::config::ConfigHandle,
+) {
+    let ids = handle
+        .read()
+        .await
+        .telegram
+        .as_ref()
+        .and_then(|t| t.allowed_approvers.clone())
+        .unwrap_or_default();
+    if ids.as_slice() != gateway.allowed_approvers() {
+        tracing::info!(
+            approvers = ids.len(),
+            "HITL daemon: approver allowlist changed by a config reload"
+        );
+        gateway.set_allowed_approvers(ids);
+    }
+}
+
+/// Run the HITL approval daemon.
+///
+/// `reload` is the config handle a SIGHUP updates (`daemon serve`); with it
+/// the approver allowlist is re-read before each batch of callbacks, so an
+/// approver removed from the config can no longer approve. The bot token
+/// and chat stay as they were at start.
 pub(crate) async fn hitl_serve(
     client: std::sync::Arc<crate::api::PxClient>,
     config: crate::config::ProfileConfig,
+    reload: Option<crate::config::ConfigHandle>,
 ) -> Result<()> {
     use tracing::{error, info};
 
@@ -2778,7 +2808,7 @@ pub(crate) async fn hitl_serve(
         .telegram
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("Telegram not configured"))?;
-    let tg_gateway = crate::hitl::telegram::TelegramGateway::from_config(tg_config).await?;
+    let mut tg_gateway = crate::hitl::telegram::TelegramGateway::from_config(tg_config).await?;
     // #341 — persisted pending-approval store at `<config_dir>/hitl_pending.db`
     // (next to `telegram_hmac.key`), shared with CLI and MCP senders.
     let pending = std::sync::Arc::new(crate::hitl::pending::PendingStore::open_default()?);
@@ -2815,6 +2845,9 @@ pub(crate) async fn hitl_serve(
                 // at 1 s rather than carrying over the previous outage's
                 // cap.
                 backoff = std::time::Duration::from_secs(1);
+                if let Some(handle) = &reload {
+                    refresh_approvers(&mut tg_gateway, handle).await;
+                }
                 for update in updates {
                     offset = offset.max(update.update_id + 1);
                     // The per-callback logic lives in hitl::daemon so it

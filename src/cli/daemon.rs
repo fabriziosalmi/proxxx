@@ -234,7 +234,11 @@ async fn run_unified(
             let cfg = config.clone();
             components.push(Component {
                 name: "hitl",
-                handle: tokio::spawn(crate::cli::hitl_serve(client, cfg)),
+                handle: tokio::spawn(crate::cli::hitl_serve(
+                    client,
+                    cfg,
+                    Some(Arc::clone(&config_handle)),
+                )),
             });
         } else {
             not_started.push("hitl (no [telegram] section)");
@@ -924,6 +928,42 @@ mod tests {
         assert!(
             is_frozen_at(&global, Some(&lab)),
             "an unreadable lock counts as frozen"
+        );
+    }
+
+    /// A SIGHUP that removes an approver takes effect on the HITL daemon's
+    /// next batch of callbacks; removing `[telegram]` refuses everyone.
+    #[tokio::test]
+    async fn the_hitl_approver_list_follows_a_reload() {
+        let mk = |telegram: &str| -> crate::config::ProfileConfig {
+            toml::from_str(&format!(
+                "url = \"https://127.0.0.1:1\"\nuser = \"root@pam\"\ntoken_id = \"t\"\n\
+                 verify_tls = false\n{telegram}"
+            ))
+            .expect("config")
+        };
+        let tg = |ids: &str| {
+            format!(
+                "\n[telegram]\nbot_token = \"x\"\nchat_id = \"-1\"\nallowed_approvers = [{ids}]\n"
+            )
+        };
+        let handle = crate::config::watcher::new_handle(mk(&tg("111, 222")));
+        let mut gateway = crate::hitl::telegram::TelegramGateway::with_base_url(
+            "x",
+            "-1".to_string(),
+            "http://127.0.0.1:1/bot".to_string(),
+        )
+        .with_allowed_approvers(vec![111, 222]);
+
+        crate::config::watcher::reload_once(&handle, || Ok(mk(&tg("111")))).await;
+        crate::cli::refresh_approvers(&mut gateway, &handle).await;
+        assert_eq!(gateway.allowed_approvers(), &[111], "222 was removed");
+
+        crate::config::watcher::reload_once(&handle, || Ok(mk(""))).await;
+        crate::cli::refresh_approvers(&mut gateway, &handle).await;
+        assert!(
+            gateway.allowed_approvers().is_empty(),
+            "without [telegram] nobody can approve"
         );
     }
 
