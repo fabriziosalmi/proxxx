@@ -824,23 +824,16 @@ fn write_new_key_file(path: &Path, key: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Atomically replace the key at `primary` with `key` (temp file + durable
-/// rename), so the primary is never missing or half-written.
-fn replace_primary_key(primary: &Path, key: &[u8]) -> Result<()> {
-    let tmp = primary.with_file_name(format!(
+/// Where a new primary key waits between the commit of a rotation and its
+/// rename over the primary.
+fn staged_primary_path(primary: &Path) -> PathBuf {
+    primary.with_file_name(format!(
         "{}.rotate-tmp",
         primary.file_name().map_or_else(
             || "audit.key".to_string(),
             |n| n.to_string_lossy().into_owned()
         )
-    ));
-    let _ = std::fs::remove_file(&tmp);
-    write_new_key_file(&tmp, key)?;
-    if let Err(e) = crate::util::durable::rename_durable(&tmp, primary) {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e).with_context(|| format!("replace primary key {}", primary.display()));
-    }
-    Ok(())
+    ))
 }
 
 /// Rotate the audit HMAC key (audit 2026-09-09, #281) at the default paths.
@@ -861,27 +854,62 @@ pub fn rotate_key() -> Result<String> {
 /// generated; rows already written are relabelled with that id, so `verify`
 /// keeps checking them against the key that signed them.
 ///
-/// All-or-nothing, in this order:
+/// The database and the key files cannot change in one atomic step, so the
+/// order is chosen so that stopping after any step leaves a log that
+/// verifies:
 /// 1. `BEGIN IMMEDIATE` on the audit database. This also holds off
 ///    concurrent appends for the duration of the rotation. If the database
 ///    is locked, the call fails here and nothing has been touched.
 /// 2. Write the retired copy of the current key (new file, 0600, fsync).
-///    The primary is not touched yet.
 /// 3. Relabel the rows (`UPDATE ... SET key_id`) inside the transaction.
-/// 4. Replace the primary with a fresh key (temp file + durable rename).
+/// 4. Write the new key to a staging file next to the primary.
 /// 5. `COMMIT`.
+/// 6. Rename the staging file over the primary.
 ///
-/// Any failure before the commit rolls the transaction back and deletes the
-/// retired copy; the primary is left as it was, and if the commit itself
-/// fails after step 4 the previous primary is written back. The primary is
-/// never renamed away.
+/// A failure or a crash before the commit leaves the rows and the primary as
+/// they were (a failure also deletes the retired copy and the staged key).
+/// Between the commit and the rename, the relabelled rows verify with the
+/// retired copy and the primary is still the key it was, so new rows verify
+/// too; the rotation is then recorded without a new key, and running it
+/// again finishes it. Installing the new primary before the commit would
+/// leave, after a crash, rows labelled primary that the new primary cannot
+/// verify, and the log would refuse every mutation.
 ///
 /// Returns the id the retired key was archived under.
 ///
 /// # Errors
 /// When the database is locked, the key files cannot be written, or the
-/// relabel or commit fails; the key files and rows are then unchanged.
+/// relabel, the commit or the final rename fails. Before the commit nothing
+/// is changed; a failed rename after it leaves the previous primary in use.
 pub fn rotate_key_at(db_path: &Path, primary: &Path) -> Result<String> {
+    let (key_id, staged) = commit_key_rotation(db_path, primary)?;
+    if let Err(e) = crate::util::durable::rename_durable(&staged, primary) {
+        let _ = std::fs::remove_file(&staged);
+        return Err(e).with_context(|| {
+            format!(
+                "the rows were archived under {key_id}, but installing the new primary key \
+                 {} failed; the previous key is still the primary and every row verifies. \
+                 Run the rotation again to finish it",
+                primary.display()
+            )
+        });
+    }
+
+    // Evict the cached logger of this log so its next write picks up the new
+    // primary key. Loggers of other audit directories keep their entries.
+    if let Some(mutex) = PROCESS_AUDIT_LOGGERS.get() {
+        if let Ok(mut guard) = mutex.lock() {
+            guard.remove(&(db_path.to_path_buf(), primary.to_path_buf()));
+        }
+    }
+    info!(key_id = %key_id, "audit key rotated");
+    Ok(key_id)
+}
+
+/// Steps 1 to 5 of [`rotate_key_at`]: archive the current key, relabel the
+/// rows, stage the new key and commit. The primary is not touched. Returns
+/// the retired key id and the path of the staged key.
+fn commit_key_rotation(db_path: &Path, primary: &Path) -> Result<(String, PathBuf)> {
     anyhow::ensure!(
         primary.exists(),
         "no audit key at {} — nothing to rotate (one is created on first use)",
@@ -911,8 +939,10 @@ pub fn rotate_key_at(db_path: &Path, primary: &Path) -> Result<String> {
 
     // 2. Retired copy first; the primary stays in place.
     write_new_key_file(&dest, &old_key)?;
-    let undo_retired = |err: anyhow::Error| -> anyhow::Error {
+    let staged = staged_primary_path(primary);
+    let undo = |err: anyhow::Error| -> anyhow::Error {
         let _ = std::fs::remove_file(&dest);
+        let _ = std::fs::remove_file(&staged);
         err
     };
 
@@ -921,42 +951,30 @@ pub fn rotate_key_at(db_path: &Path, primary: &Path) -> Result<String> {
         "UPDATE audit_log SET key_id = ?1 WHERE key_id = ?2",
         params![key_id, PRIMARY_KEY_ID],
     ) {
-        return Err(undo_retired(
+        return Err(undo(
             anyhow::Error::from(e).context("relabel audit rows with the retired key id"),
         ));
     }
 
-    // 4. New primary, atomically.
+    // 4. Stage the new primary; a leftover from an interrupted rotation is
+    //    an unused key and is replaced.
     let mut new_key = vec![0u8; 32];
     if let Err(e) = getrandom::fill(&mut new_key) {
-        return Err(undo_retired(anyhow::anyhow!("getrandom: {e}")));
+        return Err(undo(anyhow::anyhow!("getrandom: {e}")));
     }
-    if let Err(e) = replace_primary_key(primary, &new_key) {
-        return Err(undo_retired(e));
+    let _ = std::fs::remove_file(&staged);
+    if let Err(e) = write_new_key_file(&staged, &new_key) {
+        return Err(undo(e));
     }
 
-    // 5. Commit; on failure put the previous primary back.
+    // 5. Commit. From here the rows name the retired copy.
     if let Err(e) = tx.commit() {
-        let restore = replace_primary_key(primary, &old_key);
-        let err = anyhow::Error::from(e).context("commit key-rotation transaction");
-        return Err(undo_retired(match restore {
-            Ok(()) => err,
-            Err(re) => err.context(format!(
-                "and restoring the previous primary key failed: {re:#}"
-            )),
-        }));
+        return Err(undo(
+            anyhow::Error::from(e).context("commit key-rotation transaction"),
+        ));
     }
     crate::util::durable::sync_parent_dir(&dest)?;
-
-    // Evict the cached logger of this log so its next write picks up the new
-    // primary key. Loggers of other audit directories keep their entries.
-    if let Some(mutex) = PROCESS_AUDIT_LOGGERS.get() {
-        if let Ok(mut guard) = mutex.lock() {
-            guard.remove(&(db_path.to_path_buf(), primary.to_path_buf()));
-        }
-    }
-    info!(key_id = %key_id, "audit key rotated");
-    Ok(key_id)
+    Ok((key_id, staged))
 }
 
 struct CachedAuditLogger {
@@ -2053,6 +2071,61 @@ mod chain_transaction_tests {
             .query_row("SELECT COUNT(*) FROM audit_log", [], |r| r.get(0))
             .expect("count");
         assert_eq!(before, after, "no row may be inserted after the failure");
+    }
+
+    /// A process that dies after the rotation commits and before the new key
+    /// replaces the primary leaves a log that verifies, accepts appends, and
+    /// lets the rotation be run again.
+    ///
+    /// The first assertion pins the order: a rotation that writes the new
+    /// primary before its commit fails it. A crash in that window would leave
+    /// rows still labelled primary (the relabel rolls back) that the new key
+    /// cannot verify, and the log would refuse every mutation.
+    #[test]
+    fn a_rotation_interrupted_after_its_commit_leaves_a_working_log() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let db = dir.path().join("audit.db");
+        let key = dir.path().join("audit.key");
+        {
+            let mut lg = AuditLogger::open_in(dir.path()).expect("open");
+            for i in 0..3 {
+                lg.log(&format!("before-{i}"), "u", None, None, None, "ok")
+                    .expect("log");
+            }
+        }
+        let key_before = std::fs::read(&key).expect("read key");
+
+        // The crash point: everything up to the commit, nothing after.
+        let (key_id, staged) = super::commit_key_rotation(&db, &key).expect("commit");
+        assert!(staged.exists(), "the new key waits in the staging file");
+        assert_eq!(
+            std::fs::read(&key).expect("read key"),
+            key_before,
+            "the primary is untouched until the commit is durable"
+        );
+
+        let mut lg = AuditLogger::open_in(dir.path()).expect("reopen after the crash");
+        lg.verify_tail()
+            .expect("tail verifies, so mutations are not refused");
+        lg.log("after-crash", "u", None, None, None, "ok")
+            .expect("append after the crash");
+        let (ok, broken) = AuditLogger::open_in(dir.path())
+            .expect("reopen")
+            .verify()
+            .expect("verify");
+        assert_eq!((ok, broken), (4, 0), "rows archived under {key_id}");
+        drop(lg);
+
+        // Running the rotation again finishes it and replaces the leftover.
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        super::rotate_key_at(&db, &key).expect("second rotation");
+        assert!(!staged.exists(), "the staging file is consumed");
+        assert_ne!(std::fs::read(&key).expect("read key"), key_before);
+        let (ok, broken) = AuditLogger::open_in(dir.path())
+            .expect("reopen")
+            .verify()
+            .expect("verify");
+        assert_eq!((ok, broken), (4, 0));
     }
 
     /// `#367`: with the database locked, rotation fails and changes nothing:
