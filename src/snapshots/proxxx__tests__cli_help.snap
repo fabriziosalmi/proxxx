@@ -1699,6 +1699,14 @@ Options:
       --no-converge
           Skip the Layer 3 auto-converge step. The reconcile watch keeps DETECTING drift (logs / metrics / alerts); this disables only the unmanned mutation. Auto-converge also requires `auto_converge = true` in the profile's `[reconcile]` section: this flag force-disables it regardless. The `PROXXX_NO_CONVERGE` env var is the same kill-switch, checked per tick
 
+      --metrics-port <METRICS_PORT>
+          Serve the Prometheus exporter on this port from the daemon process, with `proxxx_daemon_component_up` and `proxxx_daemon_component_last_tick_timestamp` for its components. Off by default. A separate `metrics serve` cannot report them: they describe this process
+
+      --metrics-bind <METRICS_BIND>
+          Bind address for `--metrics-port`
+          
+          [default: 127.0.0.1]
+
       --profile <PROFILE>
           Connection profile name
 

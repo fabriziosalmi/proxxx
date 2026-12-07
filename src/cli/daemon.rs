@@ -133,6 +133,18 @@ pub enum DaemonCommand {
         /// checked per tick.
         #[arg(long)]
         no_converge: bool,
+
+        /// Serve the Prometheus exporter on this port from the daemon
+        /// process, with `proxxx_daemon_component_up` and
+        /// `proxxx_daemon_component_last_tick_timestamp` for its
+        /// components. Off by default. A separate `metrics serve` cannot
+        /// report them: they describe this process.
+        #[arg(long)]
+        metrics_port: Option<u16>,
+
+        /// Bind address for `--metrics-port`.
+        #[arg(long, default_value = "127.0.0.1", requires = "metrics_port")]
+        metrics_bind: String,
     },
 }
 
@@ -152,6 +164,8 @@ pub async fn execute_daemon(
             no_hitl,
             no_reconcile,
             no_converge,
+            metrics_port,
+            metrics_bind,
         } => {
             run_unified(
                 client,
@@ -165,6 +179,7 @@ pub async fn execute_daemon(
                 !no_reconcile,
                 !no_converge,
                 secure,
+                metrics_port.map(|port| (metrics_bind, port)),
             )
             .await
         }
@@ -192,6 +207,7 @@ async fn run_unified(
     enable_reconcile: bool,
     enable_converge: bool,
     secure: bool,
+    metrics: Option<(String, u16)>,
 ) -> Result<(Value, i32)> {
     let mut components: Vec<Component> = Vec::new();
     let profile_label = config.profile_label().to_owned();
@@ -293,6 +309,19 @@ async fn run_unified(
                 &not_started
             }
         );
+    }
+
+    // The exporter is not a pillar: it does not count as something to run,
+    // but once started it is supervised like one, so a port that cannot be
+    // bound stops the daemon instead of leaving it unmonitored.
+    if let Some((bind, port)) = metrics {
+        let client = Arc::clone(client);
+        components.push(Component {
+            name: "metrics",
+            handle: tokio::spawn(async move {
+                crate::metrics::run_metrics_server(client, &bind, port).await
+            }),
+        });
     }
 
     eprintln!(

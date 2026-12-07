@@ -20,8 +20,9 @@
 //!
 //! In-process state rather than a persisted store: these describe THIS
 //! process, and a scrape served by a different process would be lying.
-//! `proxxx daemon serve` runs the metrics exporter alongside the pillars,
-//! which is the deployment this is for.
+//! `proxxx daemon serve --metrics-port <port>` runs the exporter in the
+//! daemon process, which is the deployment this is for; `metrics serve`
+//! in a separate process has an empty registry.
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};

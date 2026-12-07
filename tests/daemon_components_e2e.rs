@@ -227,3 +227,90 @@ async fn with_nothing_to_run_the_daemon_refuses_and_names_the_reasons() {
         "stderr:\n{text}"
     );
 }
+
+/// #271: with `--metrics-port` the daemon process serves its own component
+/// health. A separate `metrics serve` has an empty registry, so before this
+/// flag the gauges were never published by anything.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn metrics_port_publishes_the_daemon_component_health() {
+    let server = mock_pve().await;
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = write_config(dir.path(), &server.uri(), ONE_RULE);
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+        .to_string();
+    let (mut child, rx) = spawn_daemon(
+        dir.path(),
+        &cfg,
+        &[
+            "--schedule-interval-secs",
+            "5",
+            "--alerts-interval-secs",
+            "5",
+            "--metrics-port",
+            &port,
+        ],
+    );
+    let seen = lines_until(&rx, &["proxxx daemon: started", "metrics server listening"]);
+    let started = line(&seen, "proxxx daemon: started");
+    assert!(started.contains("schedule + alerts + metrics"), "{started}");
+
+    let url = format!("http://127.0.0.1:{port}/metrics");
+    let wanted = [
+        "proxxx_daemon_component_up{component=\"schedule\"} 1",
+        "proxxx_daemon_component_up{component=\"alerts\"} 1",
+        "proxxx_daemon_component_up{component=\"metrics\"} 1",
+        "proxxx_daemon_component_last_tick_timestamp{component=\"alerts\"}",
+    ];
+    let start = Instant::now();
+    let body = loop {
+        let body = reqwest::get(&url).await.unwrap().text().await.unwrap();
+        if wanted.iter().all(|w| body.contains(w)) || start.elapsed() > STARTUP {
+            break body;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    };
+    for w in wanted {
+        assert!(body.contains(w), "missing {w:?} in:\n{body}");
+    }
+
+    // The alerts loop records each completed iteration: registration sets
+    // the first value, so only a later, larger one proves the loop ticks.
+    let alerts_tick = |body: &str| -> u64 {
+        body.lines()
+            .find_map(|l| {
+                l.strip_prefix("proxxx_daemon_component_last_tick_timestamp{component=\"alerts\"} ")
+            })
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(0)
+    };
+    let first = alerts_tick(&body);
+    let start = Instant::now();
+    let mut latest = first;
+    while latest <= first && start.elapsed() < STARTUP {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        latest = alerts_tick(&reqwest::get(&url).await.unwrap().text().await.unwrap());
+    }
+    assert!(latest > first, "alerts last tick stayed at {first}");
+
+    sigterm(&child);
+    assert_eq!(exit_code_within(&mut child, EXIT_DEADLINE), 0);
+}
+
+/// `--metrics-bind` without `--metrics-port` is a usage error, not a
+/// silently ignored flag.
+#[test]
+fn metrics_bind_needs_metrics_port() {
+    let out = Command::new(env!("CARGO_BIN_EXE_proxxx"))
+        .args(["daemon", "serve", "--metrics-bind", "0.0.0.0"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2), "{out:?}");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("--metrics-port"),
+        "{out:?}"
+    );
+}

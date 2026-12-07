@@ -581,6 +581,9 @@ pub async fn execute_alerts(
                     biased; // signals are higher priority than the next tick
                     () = crate::util::shutdown::wait_for_shutdown_signal() => break,
                     snap_res = snapshot(client) => {
+                        // #271: a completed iteration, failed fetch included, so
+                        // a wedged loop is distinguishable from an idle one.
+                        crate::metrics::daemon_health::tick("alerts");
                         let snap = match snap_res {
                             Ok(s) => s,
                             Err(e) => {
