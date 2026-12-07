@@ -14,21 +14,6 @@
 
 [advisories]
 ignore = [
-    # rsa 0.10.0-rc.18 — Marvin Attack timing sidechannel (CVSS 5.9 medium).
-    # Path (Cargo.lock, `cargo tree -i rsa`, 2026-10-21): russh 0.64.1
-    # → rsa 0.10.0-rc.18, directly and through ssh-key 0.7.0-rc.11.
-    # The advisory lists no patched version (rsa 0.9.10 and
-    # 0.10.0-rc.18 are both affected as of its 2026-09-14 update), so
-    # no russh bump can close it.
-    # Why accepted: the Marvin Attack requires a network attacker
-    # who can issue many adaptive RSA decryption queries against a
-    # long-lived key under timing observation — not the proxxx
-    # threat model (we use SSH for one-shot console handoff against
-    # trusted Proxmox nodes, not as a network crypto service).
-    # Remediation path: blocked on the upstream `rsa` crate landing
-    # a constant-time decryption path. Track:
-    # https://github.com/RustCrypto/RSA/issues/19
-    "RUSTSEC-2023-0071",
     # chrono 0.4.45 — "chrono is unmaintained" (informational, not a
     # vulnerability; published to advisory-db on 2026-11-17).
     # Path (Cargo.lock, `cargo tree -i chrono --target all`, 2026-11-17):

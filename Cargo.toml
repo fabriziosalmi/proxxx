@@ -83,10 +83,9 @@ rusqlite = { version = "0.41.1", features = ["bundled"] }
 # SSH layer
 russh = "0.65"
 # `russh-keys` was folded back into `russh` proper in 0.60 — the
-# functionality lives at `russh::keys::*` now. That removed rsa 0.9.10,
-# but russh still pulls rsa 0.10.0-rc.18 (directly and through ssh-key)
-# for RSA user keys, and RUSTSEC-2023-0071 still applies: see
-# `.cargo/audit.toml` and `deny.toml` for the rationale.
+# functionality lives at `russh::keys::*` now. russh pulls rsa 0.10.0
+# (directly and through ssh-key) for RSA user keys; 0.10.0 is the first
+# release that fixes RUSTSEC-2023-0071 (Marvin Attack).
 hex = "0.4"
 sha2 = "0.11"
 # Phase 17 audit fix: HMAC-SHA256 signing for HITL Telegram
