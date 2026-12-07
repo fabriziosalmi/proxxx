@@ -223,6 +223,37 @@ impl ClusterState {
             .is_none_or(|d| d.contains(family))
     }
 
+    /// Refuse a pool member that is not `qemu/<vmid>`, `lxc/<vmid>` or
+    /// `storage/<name>`, the three forms `export` writes and `apply` sends.
+    ///
+    /// `apply` cannot send any other form to PVE, so such a member would be
+    /// left out of every apply while `diff` kept reporting it: a drift that
+    /// never closes and never says why.
+    ///
+    /// # Errors
+    /// Names the pool and the member.
+    pub fn validate_pool_members(&self) -> Result<(), String> {
+        for pool in &self.pools {
+            for member in &pool.members {
+                let valid = match member.split_once('/') {
+                    Some(("qemu" | "lxc", id)) => {
+                        !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())
+                    }
+                    Some(("storage", name)) => !name.is_empty(),
+                    _ => false,
+                };
+                if !valid {
+                    return Err(format!(
+                        "pool '{}': member '{member}' is not qemu/<vmid>, lxc/<vmid> or \
+                         storage/<name>, so apply could not send it to PVE",
+                        pool.poolid
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Reject a document that declares the same identity twice within a
     /// family (audit 2026-09-09, #261).
     ///
@@ -298,6 +329,9 @@ impl ClusterState {
         state.record_declared_families(&raw);
         state
             .validate_unique_identities()
+            .map_err(|e| anyhow::anyhow!(e))?;
+        state
+            .validate_pool_members()
             .map_err(|e| anyhow::anyhow!(e))?;
         if let Some(meta) = &state.meta {
             anyhow::ensure!(
@@ -398,8 +432,8 @@ pub struct StateMeta {
     /// successfully and converge computes a diff against a misread
     /// desired state, with no place to hang a migration or a refusal.
     ///
-    /// Defaults to [`CURRENT_STATE_SCHEMA`] when absent so documents
-    /// written before v0.13.4 keep loading; a version NEWER than this
+    /// Defaults to 1 when absent so documents written before v0.13.4
+    /// keep loading as the shape they were written in; a version NEWER than this
     /// binary understands is refused, the same posture
     /// `app::cache::migrate_schema` takes for the cache DB.
     #[serde(default = "default_state_schema")]
@@ -422,10 +456,15 @@ pub struct StateMeta {
 /// default, and `manages()` keeps an unmentioned family out of the diff.
 pub const CURRENT_STATE_SCHEMA: u32 = 1;
 
-/// Documents written before the field existed are schema 1 by
-/// definition: that is the shape they were written against.
+/// Schema of a document written before `schema_version` existed.
+///
+/// Fixed at 1 rather than tied to [`CURRENT_STATE_SCHEMA`]: once the schema
+/// is bumped, a document without the field must still be read as the shape
+/// it was written against, not as the new one.
+const LEGACY_STATE_SCHEMA: u32 = 1;
+
 const fn default_state_schema() -> u32 {
-    CURRENT_STATE_SCHEMA
+    LEGACY_STATE_SCHEMA
 }
 
 /// One pool declaration — poolid + comment + members.
@@ -1482,9 +1521,11 @@ pve_version = "9.1.9"
 "#,
         )
         .expect("pre-v0.13.4 documents must keep loading");
+        // 1, not CURRENT_STATE_SCHEMA: after a bump the two differ, and an
+        // old document must not be read as the new shape.
         assert_eq!(
             s.meta.expect("meta").schema_version,
-            CURRENT_STATE_SCHEMA,
+            1,
             "an absent version means the shape the field was introduced for"
         );
     }
@@ -1566,5 +1607,34 @@ mod firewall_options_compat_tests {
         assert_eq!(o.policy_in.as_deref(), Some("DROP"));
         assert_eq!(o.ebtables, None);
         assert_eq!(o.policy_out, None);
+    }
+}
+
+#[cfg(test)]
+mod pool_member_tests {
+    use super::ClusterState;
+
+    fn doc(member: &str) -> String {
+        format!("[[pools]]\npoolid = \"dev\"\nmembers = [\"qemu/100\", \"{member}\"]\n")
+    }
+
+    #[test]
+    fn the_three_exported_forms_load() {
+        for member in ["qemu/101", "lxc/200", "storage/local-lvm"] {
+            ClusterState::from_toml_str(&doc(member)).expect(member);
+        }
+    }
+
+    /// A member apply would drop is refused at load, naming pool and member.
+    #[test]
+    fn a_member_apply_cannot_send_is_refused() {
+        for member in ["vm/100", "100", "qemu/", "lxc/abc", "storage/", "sdn/zone1"] {
+            let err = ClusterState::from_toml_str(&doc(member)).expect_err(member);
+            let msg = format!("{err}");
+            assert!(
+                msg.contains("pool 'dev'") && msg.contains(member),
+                "{member}: {msg}"
+            );
+        }
     }
 }
