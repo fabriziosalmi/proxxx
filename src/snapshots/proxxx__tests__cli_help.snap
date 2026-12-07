@@ -1,6 +1,5 @@
 ---
 source: src/main.rs
-assertion_line: 652
 expression: out
 ---
 ===== proxxx --help =====
@@ -24,7 +23,7 @@ Commands:
   events             Real-time cluster event stream. Polls task queues across all nodes (or a single node with --node) and prints new task starts and completions as they happen. Press Ctrl-C to stop
   logs               Cross-node `journalctl` tail with grep + time-range + unit filters. Fans `journalctl --follow` over every selected node via SSH; merges the streams locally and tags each line with its source node. Saves the daily "ssh to N nodes, run journalctl, eyeball-correlate" loop. Requires SSH configured in the profile
   explain            Bundled error knowledge base: look up any typed error proxxx can emit and get cause / fixes / diagnostic commands / references. Ships with the binary; no network needed. Run `proxxx explain` (no args) for the catalog
-  incident           Incident-response primitives: cluster-wide write kill-switch. `freeze` halts every mutation entry point; `thaw` lifts it; `status` reports current state. Reads keep working
+  incident           Incident-response primitives: a local write kill-switch. `freeze` halts every mutation entry point; `thaw` lifts it; `status` reports current state. Reads keep working. The lock is a file in this OS user's data directory: it stops proxxx run by this user on this host, and `PROXXX_FREEZE_PATH` points other processes at the same file
   describe           Structured cluster digest: one command, four formats. The `--output llm-context` variant is designed to paste at the top of an LLM chat: token-compact, prose+key:value mix, no markdown tables. Secrets are NEVER emitted regardless of flag
   cloud-img          Cloud-image provisioner: bundled SHA-256-pinned registry of cloud images, downloaded via PVE's `download-url` (server-side verified). Named `cloud-img` rather than `template` because the existing `proxxx template <vmid>` already covers marking a guest as a template (a different operation)
   schedule           Native scheduler for recurring proxxx operations. Each scheduled run goes through the same path as the command typed by hand: the audit log, the pre-flight and the HITL gate all apply. Runs are scheduled by interval (`--every 1d`); cron syntax is not supported
@@ -924,7 +923,7 @@ Options:
           Print help (see a summary with '-h')
 
 ===== proxxx incident --help =====
-Incident-response primitives: cluster-wide write kill-switch. `freeze` halts every mutation entry point; `thaw` lifts it; `status` reports current state. Reads keep working
+Incident-response primitives: a local write kill-switch. `freeze` halts every mutation entry point; `thaw` lifts it; `status` reports current state. Reads keep working. The lock is a file in this OS user's data directory: it stops proxxx run by this user on this host, and `PROXXX_FREEZE_PATH` points other processes at the same file
 
 Usage: proxxx incident [OPTIONS] <COMMAND>
 

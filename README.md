@@ -34,7 +34,7 @@
 brew install fabriziosalmi/proxxx/proxxx
 ```
 
-Homebrew covers macOS and Linux. For a Proxmox VE node use the [`.deb`](#debian--ubuntu--proxmox-ve--deb); for a tarball with its checksum, sigstore signature and SBOM, or a build from source, see [Other install methods](#other-install-methods).
+Homebrew covers macOS on Apple Silicon and Linux (x86_64 and aarch64). For a Proxmox VE node use the [`.deb`](#debian--ubuntu--proxmox-ve--deb); for a tarball with its checksum, sigstore signature and SBOM, or a build from source, see [Other install methods](#other-install-methods).
 
 ## Quick start
 
@@ -117,7 +117,7 @@ Pick the row that matches you and jump straight to the right page.
 - **Pipeline writes** — start, stop, migrate, snapshot, clone, backup, patch, disk-move, with `--format json` for jq. `migrate --stream` shows live per-disk progress.
 - **Pre-flight risk gate** — both per-guest (Locked/Running/LongUptime/TaggedProd/ActiveNetTraffic/HaManaged + 5 more) and state-change (PoolDeleteNonEmpty/AclDeleteRootRole/StorageDeleteShared/BackupJobDelete/NotificationMatcherDelete/HaRuleDelete/HaRuleStrictChange/HaResourceDelete/HaResourceStateChange/BulkChangeCount) — refuses destructive ops without explicit override.
 - **HITL** — Telegram-mediated human approval gate, deny-on-timeout (120 s), policy-driven by tag / vmid / wildcard.
-- **Incident lockdown** — `proxxx incident freeze --reason X --ttl 4h` halts every mutation cluster-wide (`POST`/`PUT`/`DELETE` refuse with exit 8); `thaw` lifts it. Reads keep working for investigators.
+- **Incident lockdown** — `proxxx incident freeze --reason X --ttl 4h` halts every mutation proxxx makes, on every profile (`POST`/`PUT`/`DELETE` refuse with exit 8); `thaw` lifts it. Reads keep working for investigators. The lock is local to the OS user and host; `PROXXX_FREEZE_PATH` shares it with a daemon running as another user.
 - **Console handoff + recording** — SSH/serial/SPICE/noVNC, all from `proxxx <verb> <vmid>`. `proxxx serial --record` writes asciinema cast v2; `proxxx play-cast` replays.
 - **Cross-cluster** — `proxxx find <vmid>` answers "which cluster owns this guest?" without manual profile-switching.
 - **Fleet view** — `proxxx fleet` aggregates **every** configured profile (clusters + standalone hosts, mixed) into one read-only TUI: per-cluster health summary + an aggregated guest table. `↑↓` select a cluster, `Tab` toggle the guest pane (selected vs whole fleet), `Enter` drill into a cluster's full TUI, `q` quit.
@@ -282,7 +282,7 @@ proxxx logs tail --service pveproxy --since "1 hour ago"  # cross-node journalct
 
 ```bash
 # Incident lockdown + upgrade pre-flight
-proxxx incident freeze --reason "rotating token" --ttl 4h   # halt every mutation cluster-wide
+proxxx incident freeze --reason "rotating token" --ttl 4h   # halt every proxxx mutation on this host
 proxxx incident status --output json
 proxxx incident thaw --reason "rotation complete"
 proxxx upgrade-check --target 9.x                 # exits 1 on any block-severity finding

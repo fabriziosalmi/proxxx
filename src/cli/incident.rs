@@ -1,5 +1,5 @@
-//! `proxxx incident {freeze, thaw, status}` — cluster-wide write
-//! kill-switch.
+//! `proxxx incident {freeze, thaw, status}`: a write kill-switch local to
+//! the OS user and host (see [`crate::incident`] for where the lock lives).
 //!
 //! Thin CLI wrapper over [`crate::incident`]. Every subcommand
 //! audit-logs the operation under the `incident.*` action prefix

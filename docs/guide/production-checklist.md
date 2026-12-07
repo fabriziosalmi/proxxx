@@ -16,9 +16,11 @@ material; we link to it but don't restate it.
   <img src="/demo-incident.svg" alt="proxxx incident lockdown — freeze halts every write fleet-wide; a stop is refused 'the fleet is FROZEN' before reaching PVE; thaw lifts it" width="760">
 </p>
 
-> On-call essential: `incident freeze` is a fleet-wide write kill-switch —
-> during a maintenance window or a suspected compromise, every mutation is
-> refused before it reaches Proxmox until you `thaw`.
+> On-call essential: `incident freeze` is a write kill-switch for every
+> profile. During a maintenance window or a suspected compromise, every
+> mutation is refused before it reaches Proxmox until you `thaw`. The lock
+> is a file in the OS user's data directory: freeze as the user the daemon
+> runs as, on its host, or give both the same `PROXXX_FREEZE_PATH`.
 
 ## 1. Verify the binary
 
@@ -427,7 +429,7 @@ channel = "telegram"
 require = 1
 ```
 
-## 9. Guard unmanned auto-converge (if you run `reconcile watch --auto-converge`)
+## 9. Guard unmanned auto-converge (if `daemon serve` runs reconcile with `auto_converge = true`)
 
 ### `[ ]` Set a small `max_unmanned_changes` before enabling `converge_prune`
 

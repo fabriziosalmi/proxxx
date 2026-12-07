@@ -35,7 +35,7 @@ features:
   - title: GitOps loop for Proxmox
     details: '`proxxx state export` → `proxxx state diff` → `proxxx state apply` over ten state families — pools, ACL grants, cluster storage definitions, backup jobs, cluster firewall (options + aliases + IP sets + security groups), notification matchers, HA rules, HA resources, and PCI + USB passthrough device mappings. Byte-stable TOML snapshots, structural diff with exit code 2 on drift (CI-gateable), and a converge step with `--dry-run`, `--prune`, `--continue-on-error`, `--allow-risk`, and `--interactive` per-Severe stdin prompts.'
   - title: Incident lockdown
-    details: '`proxxx incident freeze` raises a cluster-wide write kill-switch with TTL + audit log. Every `POST`/`PUT`/`DELETE` is refused with typed `FreezeRefusal` → exit code 8 until `proxxx incident thaw` or the TTL fires. Reads keep working. Designed for the "stop the bleeding" minute.'
+    details: '`proxxx incident freeze` raises a write kill-switch for every profile, with TTL + audit log, local to the OS user and host. Every `POST`/`PUT`/`DELETE` is refused with typed `FreezeRefusal` → exit code 8 until `proxxx incident thaw` or the TTL fires. Reads keep working. Designed for the "stop the bleeding" minute.'
 ---
 
 <script setup>

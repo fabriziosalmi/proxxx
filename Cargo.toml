@@ -400,7 +400,7 @@ depends = ""
 extended-description = """\
 proxxx is a fast, secure, single-binary Proxmox VE manager: CLI, TUI, MCP \
 server, and a unified daemon (alerts, HITL, schedule, and GitOps reconcile) \
-in one executable. GitOps state across eight families with pre-flight risk \
+in one executable. GitOps state across ten families with pre-flight risk \
 gates, an HMAC-chained audit log, and signed, SBOM-shipped releases. No \
 telemetry — it talks only to the PVE/PBS endpoints you configure."""
 assets = [

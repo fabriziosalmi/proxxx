@@ -88,9 +88,10 @@ verify_tls    = true                  # validate the cluster cert. DEFAULT true
                                       # for a homelab, or prefer tls_pin_mode.
 rate_limit    = 10                    # max API requests/second (default 10).
                                       # ALSO governs TUI refresh latency: a
-                                      # refresh costs ~3 requests per node, so
+                                      # refresh costs one request per online
+                                      # node plus four cluster-wide ones, so
                                       # on an N-node cluster a cycle takes
-                                      # roughly 3N/rate_limit seconds. The TUI
+                                      # roughly (N+4)/rate_limit seconds. The TUI
                                       # targets a 5 s refresh and warns on
                                       # screen when it cannot keep up (#277).
                                       # 3 nodes ≈ 1 s; 20 nodes ≈ 6 s;
@@ -317,6 +318,8 @@ location](#file-location)), these tune runtime behaviour:
 | `PROXXX_LOG_DIR` | Relocate the rotating log files (`proxxx.<date>.log`, 14 kept; default: the platform data dir, the same directory as the audit DB). A directory proxxx creates is `0700`; the default data dir is narrowed to `0700` on start, while an existing `PROXXX_LOG_DIR` keeps its mode, so keep it owner-only (log files take the process umask). |
 | `PROXXX_MCP_TOKEN` | Bearer token for `mcp serve-http`, kept out of the process listing. `--token-file` and `--token` win over it; it wins over `mcp_token` in the profile. |
 | `PROXXX_CACHE_DIR` | Relocate the TUI / HITL state cache (`<profile>_state.db`, default `<platform cache dir>/proxxx`). It is only a cache: deleting it loses nothing that is not re-fetched. |
+| `PROXXX_FREEZE_PATH` | Path of the global `incident freeze` lock (default `<platform data dir>/freeze.lock`); per-profile locks are created next to it. Give a daemon and the operators who freeze it the same path, since the default is per OS user. |
+| `PROXXX_SCHEDULES_PATH` | Relocate the `schedule` store (default `<platform data dir>/schedules.toml`). |
 | `PROXXX_AUDIT_KEY` | Relocate only the HMAC key, off the DB volume. A group/world-readable `audit.key` is refused on load (unix); `proxxx audit verify` exits non-zero on tamper. |
 
 ## Defaults summary
