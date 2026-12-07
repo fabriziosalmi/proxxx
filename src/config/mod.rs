@@ -2375,6 +2375,91 @@ fn merge_defaults_into_profile(
     }
 }
 
+/// Keys whose value is a credential when written inline in `config.toml`.
+const INLINE_SECRET_KEYS: &[&str] = &["token_secret", "password", "mcp_token", "bot_token"];
+
+/// Dotted paths (`profiles.prod.token_secret`) of every non-empty inline
+/// secret in the document, in every profile, since a readable file leaks
+/// all of them whichever profile is active.
+fn inline_secret_paths(raw: &toml::Value) -> Vec<String> {
+    fn walk(v: &toml::Value, prefix: &str, out: &mut Vec<String>) {
+        match v {
+            toml::Value::Table(t) => {
+                for (k, child) in t {
+                    let path = if prefix.is_empty() {
+                        k.clone()
+                    } else {
+                        format!("{prefix}.{k}")
+                    };
+                    let is_secret = INLINE_SECRET_KEYS.contains(&k.as_str())
+                        && child.as_str().is_some_and(|s| !s.trim().is_empty());
+                    if is_secret {
+                        out.push(path);
+                    } else {
+                        walk(child, &path, out);
+                    }
+                }
+            }
+            toml::Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    walk(item, &format!("{prefix}[{i}]"), out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    walk(raw, "", &mut out);
+    out
+}
+
+/// The warning for a config that holds a secret inline while group or other
+/// can read it, or `None` when the file is private or holds no inline secret.
+///
+/// Secret files (`check_secret_file`) refuse such a mode. An inline secret
+/// is still accepted, since hand-written lab configs rely on it, but it leaks
+/// the same way, so every load says so.
+#[cfg(unix)]
+fn inline_secret_exposure(config_path: &std::path::Path, raw: &toml::Value) -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = std::fs::metadata(config_path).ok()?.permissions().mode() & 0o777;
+    let others_can_read = mode & 0o077 != 0;
+    let secrets = inline_secret_paths(raw);
+    if !others_can_read || secrets.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "{path} holds {keys} inline and has permissions {mode:04o}, so other users on \
+         this host can read it. Run `chmod 600 {path}`, or move the secret to a 0600 \
+         file (`token_secret_file`, `bot_token_file`) or the OS keychain.",
+        path = config_path.display(),
+        keys = secrets.join(", "),
+    ))
+}
+
+#[cfg(not(unix))]
+fn inline_secret_exposure(_config_path: &std::path::Path, _raw: &toml::Value) -> Option<String> {
+    None
+}
+
+/// Log [`inline_secret_exposure`] once per file per process: fleet commands
+/// load the same config once per profile.
+fn warn_inline_secret_exposure(config_path: &std::path::Path, raw: &toml::Value) {
+    static WARNED: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>>,
+    > = std::sync::OnceLock::new();
+    let Some(warning) = inline_secret_exposure(config_path, raw) else {
+        return;
+    };
+    let mut warned = WARNED
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if warned.insert(config_path.to_path_buf()) {
+        tracing::warn!("{warning}");
+    }
+}
+
 pub fn load_config_from_path(
     config_path: &std::path::Path,
     profile_name: Option<&str>,
@@ -2395,6 +2480,7 @@ pub fn load_config_from_path(
         path: config_path.to_path_buf(),
         source,
     })?;
+    warn_inline_secret_exposure(config_path, &raw);
 
     // Validate `[defaults]` up front (before profile resolution) so forbidden
     // keys (`url`, secrets) or unknown keys inside `[defaults]` fail with a
@@ -4077,6 +4163,93 @@ mod host_key_policy_tests {
         assert_eq!(
             ssh.known_hosts_path().expect("explicit path"),
             std::path::PathBuf::from("/srv/proxxx/known_hosts")
+        );
+    }
+}
+
+#[cfg(all(test, unix))]
+mod inline_secret_permission_tests {
+    use super::{inline_secret_exposure, inline_secret_paths, load_config_from_path};
+    use std::os::unix::fs::PermissionsExt;
+
+    const CANARY: &str = "canary-secret-6f1d";
+
+    fn write_cfg(dir: &tempfile::TempDir, body: &str, mode: u32) -> std::path::PathBuf {
+        let p = dir.path().join("config.toml");
+        std::fs::write(&p, body).expect("write test config");
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).expect("chmod");
+        p
+    }
+
+    fn profiles_with_inline_secret() -> String {
+        format!(
+            "default = \"lab\"\n\n[profiles.lab]\nurl = \"https://192.0.2.10:8006\"\n\
+             user = \"root@pam\"\ntoken_id = \"proxxx\"\ntoken_secret_file = \"/nonexistent\"\n\n\
+             [profiles.prod]\nurl = \"https://192.0.2.20:8006\"\nuser = \"root@pam\"\n\
+             token_id = \"proxxx\"\ntoken_secret = \"{CANARY}\"\n"
+        )
+    }
+
+    fn exposure(path: &std::path::Path) -> Option<String> {
+        let raw: toml::Value =
+            toml::from_str(&std::fs::read_to_string(path).expect("read")).expect("toml");
+        inline_secret_exposure(path, &raw)
+    }
+
+    /// An inline secret in a file group or other can read is reported for
+    /// every profile in the file, without printing the secret, and the
+    /// config still loads.
+    #[test]
+    fn a_readable_config_with_an_inline_secret_is_reported() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = write_cfg(&tmp, &profiles_with_inline_secret(), 0o644);
+        let msg = exposure(&path).expect("0644 with an inline secret must be reported");
+        assert!(msg.contains("profiles.prod.token_secret"), "{msg}");
+        assert!(msg.contains("0644"), "{msg}");
+        assert!(msg.contains("chmod 600"), "{msg}");
+        assert!(
+            !msg.contains(CANARY),
+            "the warning must not print the secret: {msg}"
+        );
+        load_config_from_path(&path, Some("prod")).expect("still loads");
+    }
+
+    #[test]
+    fn a_private_config_with_an_inline_secret_is_not_reported() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = write_cfg(&tmp, &profiles_with_inline_secret(), 0o600);
+        assert_eq!(exposure(&path), None);
+    }
+
+    /// Only a credential value counts: file references and empty values in
+    /// a readable file are not reported.
+    #[test]
+    fn a_readable_config_without_inline_secrets_is_not_reported() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let body = "url = \"https://192.0.2.10:8006\"\nuser = \"root@pam\"\n\
+                    token_id = \"proxxx\"\ntoken_secret_file = \"/nonexistent\"\n\
+                    password = \"\"\n";
+        let path = write_cfg(&tmp, body, 0o644);
+        assert_eq!(exposure(&path), None);
+    }
+
+    #[test]
+    fn inline_secrets_are_found_in_nested_tables() {
+        let raw: toml::Value = toml::from_str(
+            "mcp_token = \"t\"\n[telegram]\nbot_token = \"b\"\nchat_id = \"1\"\n\
+             [pbs]\npassword = \"p\"\n[profiles.x]\ntoken_secret = \"s\"\n",
+        )
+        .expect("toml");
+        let mut found = inline_secret_paths(&raw);
+        found.sort();
+        assert_eq!(
+            found,
+            vec![
+                "mcp_token",
+                "pbs.password",
+                "profiles.x.token_secret",
+                "telegram.bot_token"
+            ]
         );
     }
 }
