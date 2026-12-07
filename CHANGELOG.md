@@ -16,6 +16,50 @@ SemVer contract:
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
+Headline: **a code audit, fixed where it found something real.** A
+20-category audit of v0.19.2 reported 77 findings. Those with an
+operational consequence were checked against the code before they were
+fixed, and six documentation statements now match the code. What reaches
+existing setups: two new warnings (an MCP HTTP server without a token,
+and a `config.toml` that holds a secret inline and is readable by
+others), two new flags (`--password-stdin`, `daemon serve
+--metrics-port`), and a state document with a pool member that `apply`
+cannot send is now refused at load instead of drifting forever. Exit
+codes, JSON output and the config schema are unchanged.
+
+### Security
+
+- **An MCP HTTP server without a token warns at start (#585).** On a loopback bind with no `mcp_token` or `--token`, every request is accepted, so any local account on the host can call the read tools and `start_guest` / `resume_guest` with the operator's Proxmox credentials (destructive tools still need a policy and an approval). The server keeps accepting them and logs a warning naming the bind; `THREAT_MODEL.md` and the security overview state the residual risk.
+- **A config that holds a secret inline and is readable by group or other is reported on every load (#585).** Secret files already refuse a mode wider than `0600`; an inline `token_secret`, `password`, `mcp_token` or `bot_token` in a `0644` `config.toml` was read without a word. Loading now logs one warning per file naming the dotted keys and the mode, never the value. It warns rather than refuses, so a hand-written lab config keeps loading; `proxxx init` writes the file `0600`.
+- **`access password` and `access user-create` read the password from standard input with `--password-stdin` (#585).** `--password` was the only way, so the password showed in `ps` and stayed in the shell history. The new flag reads the first line, removes only the line ending and refuses an empty line; `--password` keeps working and its help says what it exposes.
+- **The HITL daemon re-reads the approver allowlist after a config reload (#587).** `daemon serve` built its Telegram gateway once, so removing an id from `telegram.allowed_approvers` and sending `SIGHUP` changed nothing until a restart, although the configuration guide lists `[telegram]` as reloaded. The list is now read from the live config before each batch of callbacks; with `[telegram]` removed nobody can approve.
+
+### Fixed
+
+- **An audit key rotation that is interrupted leaves a log that works (#586).** The rotation wrote the new primary key and then committed the row relabel; a crash between the two rolled the relabel back and left rows labelled `primary` that the new key could not verify, so every mutation was refused until the retired key was moved back by hand. The new key now waits in a staging file and replaces the primary only after the commit; a crash there leaves the old key in place, every row verifies, and running `audit rotate-key` again finishes the rotation.
+- **A state document refuses a pool member `apply` cannot send (#586).** A member such as `vm/100` parsed, was left out of every `apply` and kept showing in `diff`, a drift that never closed. Loading refuses any member that is not `qemu/<vmid>`, `lxc/<vmid>` or `storage/<name>` (the forms `state export` writes), naming the pool and the member. A document without `schema_version` is read as schema 1, not as the current schema, so it keeps its meaning after the first schema bump; both are 1 today.
+- **`storage upload` gets a time limit sized to the file (#587).** The client's 30 s timeout covers the whole request, body included, so an upload that took longer was cut off: 40 MiB at 1 MiB/s failed after 30 s with `operation timed out`. The upload now allows 60 s plus the file at 256 KiB/s (a 6 GiB ISO gets about 6.8 hours); against a local server reading 1 MiB/s, the same 40 MiB upload completes in 44 s.
+- **The metrics exporter logs that it is listening only after the port is bound (#589).** A client waiting for the line could connect first and be refused.
+
+### Added
+
+- **`daemon serve --metrics-port <port>` (with `--metrics-bind`, default `127.0.0.1`) publishes the health of the daemon's own components (#587).** `proxxx_daemon_component_up` and `proxxx_daemon_component_last_tick_timestamp` were recorded in the daemon process, but only `metrics serve` ran an exporter, in another process with an empty registry, so nothing published them. The exporter now runs in the daemon as a supervised component, and the alerts and HITL loops record a tick per iteration as schedule and reconcile already did, so a wedged loop shows a stale timestamp.
+
+### Documentation
+
+- **`incident freeze` is described as local to the OS user and host (#588).** It was called a cluster-wide kill-switch, but the lock is a file in the invoking user's data directory; the help, README, docs, production checklist and architecture overview say so and name `PROXXX_FREEZE_PATH`, which the configuration reference now lists with `PROXXX_SCHEDULES_PATH`.
+- Exit code 8 also covers a `--secure` refusal and an audit log that cannot record the mutation; the production checklist no longer names a `reconcile watch` command that does not exist; a TUI refresh costs one request per online node plus four, not three per node; the `.deb` description says ten state families; Homebrew covers macOS on Apple Silicon only (#588).
+
+### Tests and tooling
+
+- Tests no longer echo secret-derived or scraped text in their assertion messages; CodeQL flagged both as cleartext logging and log injection (#585, #587).
+
+### Dependencies
+
+- GitHub Actions: `softprops/action-gh-release` 3.0.4 → 3.0.5 (#583), pinned by commit SHA.
+
 ## [0.19.2] - 2026-12-04
 
 Headline: **proxxx talks to the person using it.** `--help` loses the
