@@ -2839,6 +2839,9 @@ pub(crate) async fn hitl_serve(
             }
             res = poll_fut => res,
         };
+        // #271: a completed long-poll, failed or not, so a wedged loop is
+        // distinguishable from one with nothing to approve.
+        crate::metrics::daemon_health::tick("hitl");
         match updates {
             Ok(updates) => {
                 // Reset backoff on success — the next failure starts fresh
