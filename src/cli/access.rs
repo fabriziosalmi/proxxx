@@ -30,8 +30,13 @@ pub enum AccessCommand {
     UserCreate {
         userid: String,
         /// Required for `@pve` realm; ignored for `@pam` (the OS owns that).
-        #[arg(long)]
+        /// Visible to other local users in `ps` and kept in shell history:
+        /// prefer `--password-stdin`.
+        #[arg(long, conflicts_with = "password_stdin")]
         password: Option<String>,
+        /// Read the password from the first line of standard input.
+        #[arg(long)]
+        password_stdin: bool,
         #[arg(long)]
         comment: Option<String>,
         #[arg(long)]
@@ -150,9 +155,17 @@ pub enum AccessCommand {
     /// (typically root@pam).
     Password {
         userid: String,
-        /// New password. Use shell history care: passes via `PUT` body.
+        /// New password. Visible to other local users in `ps` and kept in
+        /// shell history: prefer `--password-stdin`.
+        #[arg(
+            long,
+            required_unless_present = "password_stdin",
+            conflicts_with = "password_stdin"
+        )]
+        password: Option<String>,
+        /// Read the new password from the first line of standard input.
         #[arg(long)]
-        password: String,
+        password_stdin: bool,
     },
 }
 
@@ -184,6 +197,24 @@ pub enum TokenCommand {
     /// Bootstrap a new API token over SSH (`pveum`), grant an ACL role, and store
     /// the secret directly in a `0600` file or OS keychain without ever printing it.
     Bootstrap(crate::cli::token_bootstrap::TokenBootstrapArgs),
+}
+
+/// Read a password from the first line of `input` (`--password-stdin`),
+/// so it never appears in the process list or the shell history.
+///
+/// Only the line ending is removed: leading and trailing spaces belong to
+/// the password. An empty line is refused rather than sent to PVE.
+fn read_password_line(input: &mut impl std::io::BufRead) -> Result<String> {
+    let mut line = String::new();
+    input.read_line(&mut line)?;
+    let password = line
+        .strip_suffix('\n')
+        .map_or(line.as_str(), |l| l.strip_suffix('\r').unwrap_or(l));
+    anyhow::ensure!(
+        !password.is_empty(),
+        "--password-stdin read an empty password; pipe the password on the first line"
+    );
+    Ok(password.to_string())
 }
 
 /// Feature #10: read-only access browse.
@@ -224,6 +255,7 @@ pub async fn execute_access(
         AccessCommand::UserCreate {
             userid,
             password,
+            password_stdin,
             comment,
             email,
             firstname,
@@ -236,6 +268,11 @@ pub async fn execute_access(
             // `enable=0` only when `--disabled` was set so the field
             // doesn't appear otherwise.
             let enable = if disabled { Some(false) } else { None };
+            let password = if password_stdin {
+                Some(read_password_line(&mut std::io::stdin().lock())?)
+            } else {
+                password
+            };
             client
                 .create_user(
                     &userid,
@@ -407,7 +444,15 @@ pub async fn execute_access(
                 0,
             ))
         }
-        AccessCommand::Password { userid, password } => {
+        AccessCommand::Password {
+            userid,
+            password,
+            password_stdin,
+        } => {
+            let password = match password {
+                Some(p) if !password_stdin => p,
+                _ => read_password_line(&mut std::io::stdin().lock())?,
+            };
             client.change_user_password(&userid, &password).await?;
             Ok((serde_json::json!({"userid": userid, "changed": true}), 0))
         }
@@ -926,6 +971,29 @@ mod shell_quote_proptests {
                     );
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod password_stdin_tests {
+    use super::read_password_line;
+
+    #[test]
+    fn the_first_line_is_the_password_without_its_line_ending() {
+        let mut unix = std::io::Cursor::new(" s3cret pass \nignored\n");
+        assert_eq!(read_password_line(&mut unix).unwrap(), " s3cret pass ");
+        let mut windows = std::io::Cursor::new("s3cret\r\n");
+        assert_eq!(read_password_line(&mut windows).unwrap(), "s3cret");
+        let mut no_newline = std::io::Cursor::new("s3cret");
+        assert_eq!(read_password_line(&mut no_newline).unwrap(), "s3cret");
+    }
+
+    #[test]
+    fn an_empty_password_is_refused() {
+        for input in ["", "\n", "\r\n"] {
+            let mut cur = std::io::Cursor::new(input);
+            assert!(read_password_line(&mut cur).is_err(), "{input:?}");
         }
     }
 }
