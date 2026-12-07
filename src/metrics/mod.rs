@@ -326,8 +326,10 @@ pub async fn run_metrics_server(client: Arc<PxClient>, bind: &str, port: u16) ->
         }),
     );
 
-    info!("Prometheus metrics server listening on http://{addr}/metrics");
+    // Bind before saying so: a client (or a test) that waits for this line
+    // must find the port open.
     let listener = tokio::net::TcpListener::bind(addr).await?;
+    info!("Prometheus metrics server listening on http://{addr}/metrics");
     axum::serve(listener, app).await?;
     Ok(())
 }
