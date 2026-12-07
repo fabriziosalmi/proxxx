@@ -567,8 +567,8 @@ async fn apply_pool_delete<C: StateWriteView + ?Sized>(client: &C, change: &Chan
 
 /// Split a `Vec<"qemu/100" | "lxc/200" | "storage/foo">` into the
 /// `(vms_csv, storage_csv)` pair PVE expects on `POST /pools/<id>`.
-/// Member references with unknown prefixes are dropped (would have
-/// been logged as warnings at export time).
+/// `ClusterState::validate_pool_members` refuses any other prefix when the
+/// document is loaded, so nothing reaches this point to be dropped.
 fn split_pool_members(members: &[String]) -> (String, String) {
     let mut vms: Vec<&str> = Vec::new();
     let mut storage: Vec<&str> = Vec::new();
