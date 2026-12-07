@@ -25,6 +25,7 @@ Plus the human-facing gates:
 | MCP tool registry | Compile-time fixed enum, audit-checksummed |
 | MCP fail-closed | Destructive tool with no matching `[[policies]]` entry → typed refusal, never reaches PVE |
 | MCP HTTP bind | Non-loopback bind refused unless `mcp_token` is set (`--insecure-bind` to override) |
+| MCP HTTP on loopback | Open to every local user when no token is set; the server warns at start. Set `mcp_token` on shared hosts |
 
 ## `SecretString` for every credential
 

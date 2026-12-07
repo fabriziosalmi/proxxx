@@ -606,25 +606,27 @@ pub async fn run_http_server_with_options(
     // Drives BOTH the start-time refusal below AND the per-request fail-closed
     // gate in `auth_ok` (so a later SIGHUP that clears the token can't reopen).
     let require_token = !is_loopback_bind(bind) && !allow_insecure_bind;
-    if require_token {
-        // Non-empty, mirroring token_gate: `--token ""` must NOT be treated as
-        // "authenticated" and start an exposed, effectively-open server.
-        let has_cli_token = cli_token
-            .as_ref()
-            .is_some_and(|t| !t.as_str().trim().is_empty());
-        let has_cfg_token = config
-            .read()
-            .await
-            .mcp_token
-            .as_ref()
-            .is_some_and(|t| !t.as_str().trim().is_empty());
-        if !(has_cli_token || has_cfg_token) {
-            anyhow::bail!(
-                "Refusing to start the MCP HTTP server on non-loopback bind '{bind}' without auth. \
-                 Set `mcp_token` (or pass --token), bind to 127.0.0.1, or pass --insecure-bind to \
-                 override consciously."
-            );
-        }
+    // Non-empty, mirroring token_gate: `--token ""` must NOT be treated as
+    // "authenticated" and start an exposed, effectively-open server.
+    let has_cli_token = cli_token
+        .as_ref()
+        .is_some_and(|t| !t.as_str().trim().is_empty());
+    let has_cfg_token = config
+        .read()
+        .await
+        .mcp_token
+        .as_ref()
+        .is_some_and(|t| !t.as_str().trim().is_empty());
+    let has_token = has_cli_token || has_cfg_token;
+    if require_token && !has_token {
+        anyhow::bail!(
+            "Refusing to start the MCP HTTP server on non-loopback bind '{bind}' without auth. \
+             Set `mcp_token` (or pass --token), bind to 127.0.0.1, or pass --insecure-bind to \
+             override consciously."
+        );
+    }
+    if let Some(warning) = open_server_warning(bind, has_token) {
+        tracing::warn!("{warning}");
     }
 
     // Spin up the notification broker + pollers BEFORE the HTTP
@@ -674,6 +676,24 @@ pub async fn run_http_server_with_options(
     Ok(())
 }
 
+/// The start-up warning for a server that will accept requests without a
+/// token, or `None` when a token is set.
+///
+/// Loopback is not a user boundary: every local account on the host can
+/// reach 127.0.0.1, and the server answers it with the operator's Proxmox
+/// credentials. Destructive tools still need a policy and an approval, but
+/// reads and `start_guest` / `resume_guest` do not.
+fn open_server_warning(bind: &str, has_token: bool) -> Option<String> {
+    if has_token {
+        return None;
+    }
+    Some(format!(
+        "MCP HTTP server on '{bind}' has no token: any local user on this host can call \
+         its tools with this profile's Proxmox credentials. Set `mcp_token` or pass --token \
+         on a host other people can log in to."
+    ))
+}
+
 /// Resolves on the process-wide shutdown (SIGTERM / SIGINT, #366).
 async fn shutdown_signal() {
     crate::util::shutdown::wait_for_shutdown_signal().await;
@@ -687,7 +707,19 @@ const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 
 #[cfg(test)]
 mod tests {
-    use super::{is_loopback_bind, token_gate};
+    use super::{is_loopback_bind, open_server_warning, token_gate};
+
+    /// Loopback does not separate local users, so a token-less server warns
+    /// on every bind, and a server with a token stays quiet.
+    #[test]
+    fn a_server_without_a_token_warns_even_on_loopback() {
+        for bind in ["127.0.0.1", "::1", "localhost", "0.0.0.0"] {
+            let warning = open_server_warning(bind, false).expect("no token must warn");
+            assert!(warning.contains("any local user"), "{warning}");
+            assert!(warning.contains(bind), "{warning}");
+            assert!(open_server_warning(bind, true).is_none());
+        }
+    }
 
     #[test]
     fn token_gate_fails_closed_on_exposed_bind_without_token() {
