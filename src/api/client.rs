@@ -2976,7 +2976,9 @@ impl ProxmoxGateway for PxClient {
         self.ensure_auth().await?;
         self.limiter.until_ready().await;
         let auth = self.auth.read().await;
-        let req = auth.apply(self.http.post(&url).multipart(form));
+        let req = auth
+            .apply(self.http.post(&url).multipart(form))
+            .timeout(upload_timeout(file_size));
         let resp = match req.send().await {
             Ok(resp) => resp,
             Err(e) => {
@@ -4270,6 +4272,21 @@ impl ProxmoxGateway for PxClient {
             .await?;
         Ok(resp.data)
     }
+}
+
+/// Slowest transfer rate an upload is allowed before it counts as stuck:
+/// 256 KiB/s, about 2 Mbit/s.
+const UPLOAD_FLOOR_BYTES_PER_SEC: u64 = 256 * 1024;
+
+/// Total time allowed for uploading `file_size` bytes.
+///
+/// The client's 30 s timeout covers the whole request, body included, so a
+/// file that takes longer than that to send was cut off mid-transfer: 40 MiB
+/// at 1 MiB/s failed after 30 s. The upload gets its own limit instead:
+/// one minute for the response, plus the file at the floor rate (a 6 GiB
+/// ISO gets about 6.8 hours), so a stalled transfer still ends.
+const fn upload_timeout(file_size: u64) -> std::time::Duration {
+    std::time::Duration::from_secs(60 + file_size / UPLOAD_FLOOR_BYTES_PER_SEC)
 }
 
 #[cfg(test)]

@@ -582,6 +582,36 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
+    /// An upload that takes longer than the client's 30 s request timeout
+    /// completes. The timeout covered the whole request, so a large ISO on
+    /// a slow link was cut off mid-transfer; a 31 s answer stands in for the
+    /// long transfer. Takes 31 s.
+    #[tokio::test]
+    async fn an_upload_longer_than_the_client_timeout_completes() {
+        use std::io::Write;
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/api2/json/nodes/pve1/storage/local/upload"))
+            .respond_with(ok_upid("pve1").set_delay(std::time::Duration::from_secs(31)))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let path = std::env::temp_dir().join(format!(
+            "proxxx-slow-upload-test-{}.iso",
+            std::process::id()
+        ));
+        std::fs::File::create(&path)
+            .unwrap()
+            .write_all(b"slow upload")
+            .unwrap();
+        let c = mock_client(&server).await;
+        let res = c
+            .upload_to_storage("pve1", "local", &path, "iso", None)
+            .await;
+        let _ = std::fs::remove_file(&path);
+        assert!(res.expect("upload past 30 s").starts_with("UPID:pve1:"));
+    }
+
     #[tokio::test]
     async fn task_status_running_is_not_done() {
         let server = MockServer::start().await;
