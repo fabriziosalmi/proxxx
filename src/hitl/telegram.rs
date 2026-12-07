@@ -290,6 +290,13 @@ impl TelegramGateway {
         self
     }
 
+    /// Replace the approver allowlist in place, for a daemon that follows a
+    /// config reload: removing an approver takes effect on the next
+    /// callback, not at the next restart.
+    pub fn set_allowed_approvers(&mut self, ids: Vec<i64>) {
+        self.allowed_approvers = ids;
+    }
+
     /// High-level convenience: resolve the bot token via the configured
     /// hierarchy (env / file / inline / keychain) and build the gateway.
     /// Use this from production call sites; tests should prefer

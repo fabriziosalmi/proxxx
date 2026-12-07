@@ -298,7 +298,9 @@ production clusters you only ever observe.
 `SIGHUP` (a reload that fails to parse keeps the previous config). Applied without a
 restart: `read_only` (checked before every write, so setting `read_only = true` and sending
 `SIGHUP` stops writes immediately), `[reconcile]` (re-read on every reconcile tick, including
-`auto_converge`), `[[alerts]]`, `[[policies]]`, the `[telegram]` structure and `mcp_token`.
+`auto_converge`), `[[alerts]]`, `[[policies]]`, the `[telegram]` structure, `mcp_token`, and
+`telegram.allowed_approvers` (the HITL component of `daemon serve` re-reads it before each
+batch of callbacks, so a removed approver can no longer approve).
 Restart required: `url`, `user`, `token_id`, the token secret, `rate_limit`,
 `reconcile.interval_secs` and Telegram bot credentials. The reload log line lists both.
 `daemon serve` starts its alerts, HITL and reconcile components only when `[[alerts]]` rules,
