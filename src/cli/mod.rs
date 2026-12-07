@@ -306,9 +306,12 @@ pub enum Command {
     /// Run `proxxx explain` (no args) for the catalog.
     Explain(explain::ExplainArgs),
 
-    /// Incident-response primitives: cluster-wide write kill-switch.
+    /// Incident-response primitives: a local write kill-switch.
     /// `freeze` halts every mutation entry point; `thaw` lifts it;
-    /// `status` reports current state. Reads keep working.
+    /// `status` reports current state. Reads keep working. The lock is a
+    /// file in this OS user's data directory: it stops proxxx run by this
+    /// user on this host, and `PROXXX_FREEZE_PATH` points other processes
+    /// at the same file.
     Incident {
         #[command(subcommand)]
         action: incident::IncidentCommand,

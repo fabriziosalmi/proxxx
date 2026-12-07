@@ -1,10 +1,15 @@
 //! Incident-response primitives.
 //!
 //! `freeze`/`thaw` is a write kill-switch with two scopes:
-//!   * **global** (fleet-wide) at `<data_dir>/freeze.lock` — blocks
+//!   * **global** (every profile) at `<data_dir>/freeze.lock` — blocks
 //!     mutations to *every* profile;
 //!   * **per-profile** at `<data_dir>/freeze.<profile>.lock` — blocks
 //!     mutations for one cluster only, leaving the rest writable.
+//!
+//! `<data_dir>` is the invoking OS user's local data directory, so a lock
+//! binds the proxxx processes of that user on that host, not the cluster.
+//! `PROXXX_FREEZE_PATH` names the global lock file (per-profile locks sit
+//! next to it) so a daemon running as another user can share it.
 //!
 //! A `PxClient` mutation is refused if the global lock OR its own
 //! profile's lock is active (see [`check_not_frozen_for`]); freezing one

@@ -88,7 +88,7 @@ src/
                           ; backup-jobs, firewall-cluster,
                           ; notifications, HA rules, HA resources)
 ├── audit/               ; Append-only SQLite mutation log + HMAC chain
-├── incident/            ; Cluster-wide write kill-switch (freeze/thaw)
+├── incident/            ; Local write kill-switch (freeze/thaw), per OS user and host
 ├── metrics/             ; Cluster heatmap + accounting + anomaly
 ├── config/              ; TOML loader + secret resolution
 ├── util/                ; panic_hook, shutdown, format
