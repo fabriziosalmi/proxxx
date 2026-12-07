@@ -110,6 +110,10 @@ The resolution order for PVE (`token_secret`, `password`), PBS (`pbs.token_secre
 2. **Environment variable** (`PROXXX_TOKEN_SECRET`, `PROXXX_PASSWORD`,
    `PROXXX_PBS_TOKEN_SECRET`, or `PROXXX_TELEGRAM_BOT_TOKEN`; capped at 64 KiB).
 3. **Inline TOML key** (`token_secret`, `password`, `pbs.token_secret`; note that for Telegram, `telegram.bot_token_file` is checked before inline `telegram.bot_token`).
+   When `config.toml` holds any inline secret (`token_secret`, `password`, `mcp_token`,
+   `bot_token`, in any profile) and group or other can read it, every command logs a
+   warning naming the keys and the mode. `proxxx init` writes the file `0600`; a
+   hand-written one needs `chmod 600`.
 4. **File reference** — `token_secret_file = "~/.config/proxxx/secrets/pve.token"`
    (or `pbs.token_secret_file`, `telegram.bot_token_file`). Leading `~` and `~/...`
    are expanded against `$HOME`. On Unix the file must have mode `0600` or stricter;
