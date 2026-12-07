@@ -491,6 +491,35 @@ mod tests {
     use super::*;
     use std::collections::BTreeSet;
 
+    /// The flag pair is exclusive, and `access password` needs one of them.
+    #[test]
+    fn password_flags_are_exclusive_and_one_is_required() {
+        let parse = |args: &[&str]| Cli::try_parse_from(args).map(|_| ());
+        assert!(parse(&["proxxx", "access", "password", "a@pve", "--password-stdin"]).is_ok());
+        assert!(parse(&["proxxx", "access", "password", "a@pve", "--password", "x"]).is_ok());
+        assert!(parse(&["proxxx", "access", "password", "a@pve"]).is_err());
+        assert!(parse(&[
+            "proxxx",
+            "access",
+            "password",
+            "a@pve",
+            "--password",
+            "x",
+            "--password-stdin"
+        ])
+        .is_err());
+        assert!(parse(&[
+            "proxxx",
+            "access",
+            "user-create",
+            "a@pve",
+            "--password",
+            "x",
+            "--password-stdin"
+        ])
+        .is_err());
+    }
+
     fn collect_global_arg_collisions(
         cmd: &clap::Command,
         path: &str,

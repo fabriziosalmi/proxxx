@@ -11797,7 +11797,10 @@ Arguments:
 
 Options:
       --password <PASSWORD>
-          Required for `@pve` realm; ignored for `@pam` (the OS owns that)
+          Required for `@pve` realm; ignored for `@pam` (the OS owns that). Visible to other local users in `ps` and kept in shell history: prefer `--password-stdin`
+
+      --password-stdin
+          Read the password from the first line of standard input
 
       --comment <COMMENT>
           
@@ -12182,7 +12185,7 @@ Options:
 ===== proxxx access password --help =====
 Change a user's password. Requires either being the user themselves, or `Realm.AllocateUser` on `/access/{realm}` (typically root@pam)
 
-Usage: proxxx access password [OPTIONS] --password <PASSWORD> <USERID>
+Usage: proxxx access password [OPTIONS] <USERID>
 
 Arguments:
   <USERID>
@@ -12190,7 +12193,10 @@ Arguments:
 
 Options:
       --password <PASSWORD>
-          New password. Use shell history care: passes via `PUT` body
+          New password. Visible to other local users in `ps` and kept in shell history: prefer `--password-stdin`
+
+      --password-stdin
+          Read the new password from the first line of standard input
 
       --profile <PROFILE>
           Connection profile name
