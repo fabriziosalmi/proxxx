@@ -4204,13 +4204,15 @@ mod inline_secret_permission_tests {
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = write_cfg(&tmp, &profiles_with_inline_secret(), 0o644);
         let msg = exposure(&path).expect("0644 with an inline secret must be reported");
-        assert!(msg.contains("profiles.prod.token_secret"), "{msg}");
-        assert!(msg.contains("0644"), "{msg}");
-        assert!(msg.contains("chmod 600"), "{msg}");
+        // The assertion messages never echo `msg`: if the secret did leak
+        // into it, a failing test must not print it either.
         assert!(
-            !msg.contains(CANARY),
-            "the warning must not print the secret: {msg}"
+            msg.contains("profiles.prod.token_secret"),
+            "key path missing"
         );
+        assert!(msg.contains("0644"), "mode missing");
+        assert!(msg.contains("chmod 600"), "remedy missing");
+        assert!(!msg.contains(CANARY), "the warning prints the secret value");
         load_config_from_path(&path, Some("prod")).expect("still loads");
     }
 
