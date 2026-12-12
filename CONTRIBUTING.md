@@ -211,6 +211,8 @@ fixing the bug.
   docs-only change.
 - Update `CHANGELOG.md` under `[Unreleased]` describing what changes
   for users.
+- A release commit also runs `python3 scripts/sync_citation.py`, which
+  moves `CITATION.cff` to the new version and its day. CI checks it.
 - If the change touches a row in `pre-commit/01-feature-coverage.md`,
   update the row's status emoji + cite the test or live evidence.
 

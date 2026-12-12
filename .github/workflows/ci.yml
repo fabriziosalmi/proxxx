@@ -138,6 +138,13 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
           shellcheck -S error tests/live/*.sh scripts/*.sh
 
+      # The release workflow calls this one on the tag, and it compares the tag
+      # with Cargo.toml itself.
+      - name: CITATION.cff names the current release
+        run: |
+          python3 scripts/sync_citation.py --check
+          python3 scripts/test_sync_citation.py
+
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest
