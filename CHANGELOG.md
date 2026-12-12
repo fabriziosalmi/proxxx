@@ -16,6 +16,11 @@ SemVer contract:
 
 ## [Unreleased]
 
+### Security
+
+- p521 0.14.1, which russh pulls in, fixes RUSTSEC-2026-0662: digest and prehash
+  signing could leak the private key.
+
 ## [0.20.0] - 2026-12-07
 
 Headline: **a code audit, fixed where it found something real.** A
