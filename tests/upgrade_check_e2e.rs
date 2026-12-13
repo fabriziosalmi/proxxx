@@ -111,14 +111,17 @@ async fn a_target_without_rules_is_a_usage_error() {
     }
 }
 
-fn apt_row(package: &str, version: &str) -> Value {
-    json!({"Package": package, "Version": version, "OldVersion": version,
+/// `installed` goes in `OldVersion`, the apt candidate in `Version`, as PVE
+/// sends them.
+fn apt_row(package: &str, installed: &str, candidate: &str) -> Value {
+    json!({"Package": package, "Version": candidate, "OldVersion": installed,
            "CurrentState": "Installed", "Section": "admin", "Priority": "optional",
            "Origin": "Proxmox", "Arch": "all", "Title": package, "Description": package})
 }
 
-/// Both nodes on 9.1, so the upgrade check itself passes. pve1 still has
-/// pve-container 6.1.28 (PSA-2026-00124 is fixed in 6.1.29); pve2 is
+/// Both nodes on 9.1, so the upgrade check itself passes. pve1 still runs
+/// pve-container 6.1.28 (PSA-2026-00124 is fixed in 6.1.29) although apt
+/// already offers 6.1.29, as after `apt update` without an upgrade; pve2 is
 /// patched, or answers 403 on its package list when `pve2_unreadable`.
 async fn patched_cluster(pve2_unreadable: bool) -> MockServer {
     let s = MockServer::start().await;
@@ -140,9 +143,9 @@ async fn patched_cluster(pve2_unreadable: bool) -> MockServer {
         "/nodes/pve1/apt/versions",
         200,
         json!({"data": [
-            apt_row("proxmox-ve", "9.1.0"),
-            apt_row("pve-container", "6.1.28"),
-            apt_row("libpve-access-control", "9.2.4"),
+            apt_row("proxmox-ve", "9.1.0", "9.1.0"),
+            apt_row("pve-container", "6.1.28", "6.1.29"),
+            apt_row("libpve-access-control", "9.2.4", "9.2.4"),
         ]}),
     )
     .await;
@@ -160,7 +163,7 @@ async fn patched_cluster(pve2_unreadable: bool) -> MockServer {
             "/nodes/pve2/apt/versions",
             200,
             json!({"data": [
-                apt_row("pve-container", "6.1.29"),
+                apt_row("pve-container", "6.1.29", "6.1.29"),
             ]}),
         )
         .await;

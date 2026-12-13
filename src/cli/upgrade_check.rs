@@ -293,11 +293,15 @@ pub struct AdvisoryFinding {
     pub reference: &'static str,
 }
 
-/// Match one node's package list against [`ADVISORIES`]. A package in
-/// state `ConfigFiles` or `NotInstalled` is skipped: only its configuration
-/// is left, so there is nothing to patch. A row without a state is taken as
-/// installed, so a response that omits the field cannot hide a vulnerable
-/// package. A row without a version is skipped: there is nothing to compare.
+/// Match one node's package list against [`ADVISORIES`]. The installed
+/// version is `OldVersion`: PVE puts the apt candidate in `Version`, so after
+/// an `apt update` without an upgrade `Version` already shows the fixed
+/// release while the node still runs the vulnerable one. PVE leaves
+/// `OldVersion` out for a package that is not installed, so such a row is
+/// skipped. A package in state `ConfigFiles` or `NotInstalled` is skipped
+/// too: only its configuration is left, so there is nothing to patch. A row
+/// without a state is taken as installed, so a response that omits the field
+/// cannot hide a vulnerable package.
 #[must_use]
 pub fn advisory_findings(
     node: &str,
@@ -310,14 +314,15 @@ pub fn advisory_findings(
                 p.package == adv.package
                     && (p.current_state.is_empty() || p.current_state == "Installed")
             })?;
-            if pkg.version.is_empty() || !deb_version_lt(&pkg.version, adv.fixed_version) {
+            let installed = &pkg.old_version;
+            if installed.is_empty() || !deb_version_lt(installed, adv.fixed_version) {
                 return None;
             }
             Some(AdvisoryFinding {
                 id: adv.id,
                 node: node.to_owned(),
                 package: adv.package,
-                installed: pkg.version.clone(),
+                installed: installed.clone(),
                 fixed_version: adv.fixed_version,
                 severity: adv.severity,
                 description: adv.description,
@@ -685,13 +690,51 @@ mod tests {
         }
     }
 
-    fn pkg(name: &str, version: &str, state: &str) -> crate::api::types::AptInstalledPackage {
+    /// A row as PVE sends it when the candidate is the installed version.
+    fn pkg(name: &str, installed: &str, state: &str) -> crate::api::types::AptInstalledPackage {
+        pkg_with_candidate(name, installed, installed, state)
+    }
+
+    fn pkg_with_candidate(
+        name: &str,
+        installed: &str,
+        candidate: &str,
+        state: &str,
+    ) -> crate::api::types::AptInstalledPackage {
         crate::api::types::AptInstalledPackage {
             package: name.into(),
-            version: version.into(),
+            version: candidate.into(),
+            old_version: installed.into(),
             current_state: state.into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn the_installed_version_is_old_version_not_the_apt_candidate() {
+        // What a node shows after `apt update` without an upgrade: the
+        // candidate is already fixed, the installed package is not.
+        let pending = [pkg_with_candidate(
+            "pve-container",
+            "6.0.18",
+            "6.1.29",
+            "Installed",
+        )];
+        assert_eq!(
+            flagged(&pending),
+            vec![
+                ("PSA-2026-00124-1", "6.0.18".to_owned()),
+                ("PSA-2026-00125-1", "6.0.18".to_owned()),
+            ]
+        );
+        // Installed and fixed, with a newer candidate: nothing to report.
+        let patched = [pkg_with_candidate(
+            "pve-container",
+            "6.1.29",
+            "6.1.30",
+            "Installed",
+        )];
+        assert!(flagged(&patched).is_empty());
     }
 
     fn flagged(pkgs: &[crate::api::types::AptInstalledPackage]) -> Vec<(&'static str, String)> {
@@ -742,6 +785,7 @@ mod tests {
             flagged(&[pkg("pve-container", "6.1.20", "NotInstalled")]),
             []
         );
+        // No `OldVersion`: PVE says the package is not installed.
         assert_eq!(flagged(&[pkg("pve-container", "", "Installed")]), []);
         assert_eq!(flagged(&[pkg("proxmox-ve", "1.0", "Installed")]), []);
         assert_eq!(flagged(&[]), []);
