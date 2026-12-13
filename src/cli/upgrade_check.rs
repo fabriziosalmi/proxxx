@@ -17,6 +17,13 @@
 //! - **Cluster scan**: hits every node's `/version` endpoint and
 //!   reports anything below the target version (still on the
 //!   pre-upgrade major).
+//! - **Security advisories**: reads every node's installed package
+//!   versions (`/nodes/{node}/apt/versions`) and lists each package below
+//!   the version that fixes a published Proxmox advisory (see
+//!   [`ADVISORIES`]). This is patch currency, independent of the upgrade
+//!   target, so it is reported apart from the findings (`advisories`,
+//!   `advisories_unchecked` in JSON) and never changes `result` or the
+//!   exit code, not even when a node's package list cannot be read.
 //! - **Config scan**: reads the live `ProfileConfig` and checks
 //!   known-deprecated fields against the rules.
 //! - **Output**: text (default) for humans; JSON for CI gating.
@@ -132,6 +139,200 @@ pub fn rules_for_target(target: &str) -> Vec<&'static UpgradeRule> {
     RULES.iter().filter(|r| r.target == target_major).collect()
 }
 
+/// One published Proxmox security advisory, keyed on the Debian package
+/// that carries the fix. Unlike [`RULES`], advisories are about patch
+/// currency, not the upgrade target: they are evaluated on every scan,
+/// reported at `warn` in their own list, and never change `result` or the
+/// exit code. Append-only, for the same reason [`RULES`] is.
+#[derive(Debug, Clone, Serialize)]
+pub struct SecurityAdvisory {
+    /// Proxmox advisory ID, e.g. `PSA-2026-00124-1`.
+    pub id: &'static str,
+    /// Debian package name as it appears in `/nodes/{node}/apt/versions`.
+    pub package: &'static str,
+    /// First package version that carries the fix. A node whose installed
+    /// version compares lower (see [`deb_version_lt`]) is flagged.
+    pub fixed_version: &'static str,
+    pub severity: Severity,
+    pub description: &'static str,
+    pub remediation: &'static str,
+    pub reference: &'static str,
+}
+
+/// Proxmox VE security advisories of 2026-12-10, each pinned to the
+/// package version its post names as fixed. Source: the Proxmox forum
+/// thread "Proxmox Virtual Environment - Security Advisories", one post per
+/// advisory (`reference`). PSA-2026-00120-1 of the same day is not listed:
+/// its post names `pve-manager, libpve-cluster-api-perl` as the packages but
+/// `libpve-cluster-perl >= 9.1.12` as the fix, so the package to check is
+/// not clear from the advisory itself.
+pub const ADVISORIES: &[SecurityAdvisory] = &[
+    SecurityAdvisory {
+        id: "PSA-2026-00122-1",
+        package: "libpve-access-control",
+        fixed_version: "9.2.4",
+        severity: Severity::Warn,
+        description: "User config newline injection via OIDC claims.",
+        remediation: "Upgrade libpve-access-control to 9.2.4 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878103",
+    },
+    SecurityAdvisory {
+        id: "PSA-2026-00123-1",
+        package: "libpve-access-control",
+        fixed_version: "9.2.4",
+        severity: Severity::Warn,
+        description: "Incomplete privilege check for legacy TFA keys.",
+        remediation: "Upgrade libpve-access-control to 9.2.4 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878104",
+    },
+    SecurityAdvisory {
+        id: "PSA-2026-00124-1",
+        package: "pve-container",
+        fixed_version: "6.1.29",
+        severity: Severity::Warn,
+        description: "LXC local privilege escalation via custom environment: whoever can set a \
+                      container's `env` or `lxc.environment.runtime` can run code as \
+                      host root.",
+        remediation: "Upgrade pve-container to 6.1.29 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878105",
+    },
+    SecurityAdvisory {
+        id: "PSA-2026-00125-1",
+        package: "pve-container",
+        fixed_version: "6.1.29",
+        severity: Severity::Warn,
+        description: "LXC host file leak during setup: symlinks planted in a container or \
+                      template rootfs can leak host file contents in error messages.",
+        remediation: "Upgrade pve-container to 6.1.29 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878106",
+    },
+    SecurityAdvisory {
+        id: "PSA-2026-00126-1",
+        package: "libpve-access-control",
+        fixed_version: "9.2.4",
+        severity: Severity::Warn,
+        description: "Missing protection of the TFA of root@pam: a user administrator can \
+                      delete the root@pam entry, which is re-added without TFA.",
+        remediation: "Upgrade libpve-access-control to 9.2.4 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878107",
+    },
+    SecurityAdvisory {
+        id: "PSA-2026-00127-1",
+        package: "libpve-cluster-api-perl",
+        fixed_version: "9.1.18",
+        severity: Severity::Warn,
+        description: "Insecure permissions on /etc/corosync/authkey: a node that joins a \
+                      cluster creates the key world-readable.",
+        remediation: "Upgrade libpve-cluster-api-perl to 9.1.18 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878111",
+    },
+    SecurityAdvisory {
+        id: "PSA-2026-00128-1",
+        package: "qemu-server",
+        fixed_version: "9.2.19",
+        severity: Severity::Warn,
+        description: "Unsalted password hash leak for Cloud-Init enabled Windows VMs: read \
+                      access to the Cloud-Init metadata allows brute-forcing the password.",
+        remediation: "Upgrade qemu-server to 9.2.19 or later on the node \
+                      (`apt update && apt full-upgrade`).",
+        reference: "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-878112",
+    },
+];
+
+/// Compare two Debian-style version strings for `installed < fixed`.
+///
+/// This is a deliberately small comparator sized for the dotted-numeric
+/// Proxmox package versions in [`ADVISORIES`] (e.g. `6.1.28` vs `6.1.29`).
+/// It drops an epoch (`N:` prefix) and any Debian revision (everything from
+/// the first `-`), then compares the remaining numeric components left to
+/// right, padding the shorter side with zeros. Non-numeric separators are
+/// treated as component boundaries; a component that does not parse as a
+/// number counts as zero. It is not a full `dpkg --compare-versions`
+/// (no `~`, alphabetic, or revision ordering) and is not meant to be.
+#[must_use]
+pub fn deb_version_lt(installed: &str, fixed: &str) -> bool {
+    fn components(v: &str) -> Vec<u64> {
+        let v = v.split_once(':').map_or(v, |(_, rest)| rest);
+        let upstream = v.split('-').next().unwrap_or(v);
+        upstream
+            .split(|c: char| !c.is_ascii_digit())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.parse::<u64>().unwrap_or(0))
+            .collect()
+    }
+    let a = components(installed);
+    let b = components(fixed);
+    for i in 0..a.len().max(b.len()) {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        if x != y {
+            return x < y;
+        }
+    }
+    false
+}
+
+/// A node with an installed package below an advisory's fixed version.
+#[derive(Debug, Clone, Serialize)]
+pub struct AdvisoryFinding {
+    /// Proxmox advisory ID, e.g. `PSA-2026-00124-1`.
+    pub id: &'static str,
+    pub node: String,
+    pub package: &'static str,
+    pub installed: String,
+    pub fixed_version: &'static str,
+    pub severity: Severity,
+    pub description: &'static str,
+    pub remediation: &'static str,
+    pub reference: &'static str,
+}
+
+/// Match one node's package list against [`ADVISORIES`]. The installed
+/// version is `OldVersion`: PVE puts the apt candidate in `Version`, so after
+/// an `apt update` without an upgrade `Version` already shows the fixed
+/// release while the node still runs the vulnerable one. PVE leaves
+/// `OldVersion` out for a package that is not installed, so such a row is
+/// skipped. A package in state `ConfigFiles` or `NotInstalled` is skipped
+/// too: only its configuration is left, so there is nothing to patch. A row
+/// without a state is taken as installed, so a response that omits the field
+/// cannot hide a vulnerable package.
+#[must_use]
+pub fn advisory_findings(
+    node: &str,
+    pkgs: &[crate::api::types::AptInstalledPackage],
+) -> Vec<AdvisoryFinding> {
+    ADVISORIES
+        .iter()
+        .filter_map(|adv| {
+            let pkg = pkgs.iter().find(|p| {
+                p.package == adv.package
+                    && (p.current_state.is_empty() || p.current_state == "Installed")
+            })?;
+            let installed = &pkg.old_version;
+            if installed.is_empty() || !deb_version_lt(installed, adv.fixed_version) {
+                return None;
+            }
+            Some(AdvisoryFinding {
+                id: adv.id,
+                node: node.to_owned(),
+                package: adv.package,
+                installed: installed.clone(),
+                fixed_version: adv.fixed_version,
+                severity: adv.severity,
+                description: adv.description,
+                remediation: adv.remediation,
+                reference: adv.reference,
+            })
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Finding {
     pub rule_id: usize,
@@ -197,6 +398,10 @@ pub async fn execute_upgrade_check(
     // result indeterminate: a gate must not pass on a check it could not
     // make.
     let mut indeterminate: Vec<Indeterminate> = Vec::new();
+    // Security advisories, kept apart from `findings` so the JSON stays
+    // additive and the gate keeps its meaning: they never change `result`.
+    let mut advisories: Vec<AdvisoryFinding> = Vec::new();
+    let mut advisories_unchecked: Vec<Indeterminate> = Vec::new();
 
     // Per-node version check, one `GET /nodes/{node}/version` per node.
     // It used to read `/version` once, which answers for the API node
@@ -230,6 +435,17 @@ pub async fn execute_upgrade_check(
             Err(e) => indeterminate.push(Indeterminate {
                 node: n.node.clone(),
                 error: format!("could not read its PVE version: {e:#}"),
+            }),
+        }
+
+        // Security advisories: one `GET /nodes/{node}/apt/versions` per node.
+        // A node whose package list cannot be read is listed as unchecked;
+        // it does not make the upgrade result indeterminate.
+        match client.node_apt_versions(&n.node).await {
+            Ok(pkgs) => advisories.extend(advisory_findings(&n.node, &pkgs)),
+            Err(e) => advisories_unchecked.push(Indeterminate {
+                node: n.node.clone(),
+                error: format!("could not read its package versions: {e:#}"),
             }),
         }
     }
@@ -285,11 +501,14 @@ pub async fn execute_upgrade_check(
                 "result": result,
                 "findings": findings,
                 "indeterminate": indeterminate,
+                "advisories": advisories,
+                "advisories_unchecked": advisories_unchecked,
                 "summary": {
                     "blocks": findings.iter().filter(|f| f.severity == Severity::Block).count(),
                     "warns": findings.iter().filter(|f| f.severity == Severity::Warn).count(),
                     "infos": findings.iter().filter(|f| f.severity == Severity::Info).count(),
                     "indeterminate": indeterminate.len(),
+                    "advisories": advisories.len(),
                 }
             });
             // raw-output: JSON for machines; removing characters would change the data
@@ -326,6 +545,25 @@ pub async fn execute_upgrade_check(
                         "\n{} node(s) could not be checked; the result is not a pass.",
                         indeterminate.len()
                     );
+                }
+            }
+            if !advisories.is_empty() || !advisories_unchecked.is_empty() {
+                crate::outln!("\nsecurity advisories (do not change the result):\n");
+                for a in &advisories {
+                    crate::outln!("! WARN   [security] {} on {}", a.id, a.node);
+                    crate::outln!("  {}", a.description);
+                    crate::outln!(
+                        "  detail: {} {} installed; fixed in {}",
+                        a.package,
+                        a.installed,
+                        a.fixed_version
+                    );
+                    crate::outln!("  remediation: {}", a.remediation);
+                    crate::outln!("  reference: {}", a.reference);
+                    crate::outln!();
+                }
+                for u in &advisories_unchecked {
+                    crate::outln!("? NOT CHECKED  on {}: {}", u.node, u.error);
                 }
             }
         }
@@ -387,5 +625,181 @@ mod tests {
         assert_eq!(v2, "warn");
         let v3 = serde_json::to_value(Severity::Info).unwrap();
         assert_eq!(v3, "info");
+    }
+
+    #[test]
+    fn deb_version_lt_orders_proxmox_versions() {
+        // Below the fix: flagged.
+        assert!(deb_version_lt("6.1.28", "6.1.29"));
+        assert!(deb_version_lt("6.1.9", "6.1.29")); // not lexicographic: 9 < 29
+        assert!(deb_version_lt("6.0.99", "6.1.29"));
+        assert!(deb_version_lt("5.9.9", "6.1.29"));
+        // At or above the fix: not flagged.
+        assert!(!deb_version_lt("6.1.29", "6.1.29"));
+        assert!(!deb_version_lt("6.1.30", "6.1.29"));
+        assert!(!deb_version_lt("6.2.0", "6.1.29"));
+        assert!(!deb_version_lt("7.0.0", "6.1.29"));
+    }
+
+    #[test]
+    fn deb_version_lt_handles_epoch_and_revision() {
+        // Debian revision (-N) and epoch (N:) are stripped before compare.
+        assert!(deb_version_lt("6.1.28-1", "6.1.29"));
+        assert!(!deb_version_lt("6.1.29-2", "6.1.29"));
+        assert!(!deb_version_lt("1:6.1.29", "6.1.29"));
+        assert!(deb_version_lt("1:6.1.28", "6.1.29"));
+        // The other two advisory packages.
+        assert!(deb_version_lt("9.2.3", "9.2.4"));
+        assert!(!deb_version_lt("9.2.4", "9.2.4"));
+        assert!(deb_version_lt("9.1.17", "9.1.18"));
+        assert!(!deb_version_lt("9.1.18", "9.1.18"));
+    }
+
+    #[test]
+    fn advisories_are_well_formed_and_cover_the_lxc_fix() {
+        for a in ADVISORIES {
+            assert!(!a.package.is_empty());
+            assert!(!a.fixed_version.is_empty());
+            assert!(!a.description.is_empty());
+            assert!(!a.remediation.is_empty());
+            // Advisories warn; they must not gate the exit code.
+            assert_eq!(a.severity, Severity::Warn);
+        }
+        let lxc = ADVISORIES
+            .iter()
+            .find(|a| a.id == "PSA-2026-00124-1")
+            .expect("PSA-2026-00124-1 present");
+        assert_eq!(
+            (lxc.package, lxc.fixed_version),
+            ("pve-container", "6.1.29")
+        );
+        let mut ids: Vec<&str> = ADVISORIES.iter().map(|a| a.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), ADVISORIES.len(), "advisory IDs are unique");
+        for a in ADVISORIES {
+            assert!(a.id.starts_with("PSA-"), "{}", a.id);
+            assert!(
+                a.reference.starts_with(
+                    "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/post-"
+                ),
+                "{}: {}",
+                a.id,
+                a.reference
+            );
+        }
+    }
+
+    /// A row as PVE sends it when the candidate is the installed version.
+    fn pkg(name: &str, installed: &str, state: &str) -> crate::api::types::AptInstalledPackage {
+        pkg_with_candidate(name, installed, installed, state)
+    }
+
+    fn pkg_with_candidate(
+        name: &str,
+        installed: &str,
+        candidate: &str,
+        state: &str,
+    ) -> crate::api::types::AptInstalledPackage {
+        crate::api::types::AptInstalledPackage {
+            package: name.into(),
+            version: candidate.into(),
+            old_version: installed.into(),
+            current_state: state.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_installed_version_is_old_version_not_the_apt_candidate() {
+        // What a node shows after `apt update` without an upgrade: the
+        // candidate is already fixed, the installed package is not.
+        let pending = [pkg_with_candidate(
+            "pve-container",
+            "6.0.18",
+            "6.1.29",
+            "Installed",
+        )];
+        assert_eq!(
+            flagged(&pending),
+            vec![
+                ("PSA-2026-00124-1", "6.0.18".to_owned()),
+                ("PSA-2026-00125-1", "6.0.18".to_owned()),
+            ]
+        );
+        // Installed and fixed, with a newer candidate: nothing to report.
+        let patched = [pkg_with_candidate(
+            "pve-container",
+            "6.1.29",
+            "6.1.30",
+            "Installed",
+        )];
+        assert!(flagged(&patched).is_empty());
+    }
+
+    fn flagged(pkgs: &[crate::api::types::AptInstalledPackage]) -> Vec<(&'static str, String)> {
+        advisory_findings("pve1", pkgs)
+            .into_iter()
+            .map(|a| {
+                assert_eq!(a.node, "pve1");
+                (a.id, a.installed)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn advisory_findings_flags_only_packages_below_the_fix() {
+        let pkgs = [
+            pkg("pve-container", "6.1.28", "Installed"),
+            pkg("libpve-access-control", "9.2.4", "Installed"),
+            pkg("libpve-cluster-api-perl", "9.1.17", "Installed"),
+            pkg("proxmox-ve", "9.1.0", "Installed"),
+        ];
+        assert_eq!(
+            flagged(&pkgs),
+            [
+                ("PSA-2026-00124-1", "6.1.28".to_owned()),
+                ("PSA-2026-00125-1", "6.1.28".to_owned()),
+                ("PSA-2026-00127-1", "9.1.17".to_owned()),
+            ]
+        );
+        // One package version can fall under several advisories.
+        assert_eq!(
+            flagged(&[pkg("libpve-access-control", "9.2.3", "Installed")])
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect::<Vec<_>>(),
+            ["PSA-2026-00122-1", "PSA-2026-00123-1", "PSA-2026-00126-1"]
+        );
+    }
+
+    #[test]
+    fn advisory_findings_skips_patched_removed_absent_and_versionless() {
+        assert_eq!(flagged(&[pkg("pve-container", "6.1.29", "Installed")]), []);
+        // Removed package, only its configuration left: nothing to patch.
+        assert_eq!(
+            flagged(&[pkg("pve-container", "6.1.20", "ConfigFiles")]),
+            []
+        );
+        assert_eq!(
+            flagged(&[pkg("pve-container", "6.1.20", "NotInstalled")]),
+            []
+        );
+        // No `OldVersion`: PVE says the package is not installed.
+        assert_eq!(flagged(&[pkg("pve-container", "", "Installed")]), []);
+        assert_eq!(flagged(&[pkg("proxmox-ve", "1.0", "Installed")]), []);
+        assert_eq!(flagged(&[]), []);
+    }
+
+    #[test]
+    fn advisory_findings_takes_a_row_without_state_as_installed() {
+        // A response that omits CurrentState must not hide a vulnerable package.
+        assert_eq!(
+            flagged(&[pkg("pve-container", "6.1.28", "")]),
+            [
+                ("PSA-2026-00124-1", "6.1.28".to_owned()),
+                ("PSA-2026-00125-1", "6.1.28".to_owned()),
+            ]
+        );
     }
 }

@@ -346,10 +346,12 @@ pub struct ZfsVdev {
 pub struct AptInstalledPackage {
     #[serde(rename = "Package", default)]
     pub package: String,
-    /// Currently-installed version.
+    /// The apt candidate: the version an upgrade would install. Equal to
+    /// the installed version only when nothing newer is available.
     #[serde(rename = "Version", default)]
     pub version: String,
-    /// Last installed-then-removed version (empty when first install).
+    /// The installed version. PVE leaves it out for a package that is not
+    /// installed (`PVE::API2::APT`, `versions`).
     #[serde(rename = "OldVersion", default)]
     pub old_version: String,
     /// `Installed` | `ConfigFiles` | `NotInstalled`.

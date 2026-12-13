@@ -16,6 +16,22 @@ SemVer contract:
 
 ## [Unreleased]
 
+### Added
+
+- `upgrade-check` lists, per node, the packages below the version that fixes
+  a Proxmox VE security advisory of 2026-12-10: PSA-2026-00122 to 00128
+  (`libpve-access-control` < 9.2.4, `pve-container` < 6.1.29, including the
+  LXC privilege escalation via custom environment,
+  `libpve-cluster-api-perl` < 9.1.18, `qemu-server` < 9.2.19). It reads
+  `/nodes/{node}/apt/versions` and compares the installed version
+  (`OldVersion`), not the apt candidate (`Version`), so a node where
+  `apt update` already offers the fix but nobody installed it is still
+  listed. The JSON output gains `advisories`,
+  `advisories_unchecked` and `summary.advisories`; existing fields are
+  unchanged. Advisories never change `result` or the exit code, also when a
+  node's package list cannot be read. PSA-2026-00120 is not checked: its
+  post names a fixed package that is not among its affected packages.
+
 ### Security
 
 - p521 0.14.1, which russh pulls in, fixes RUSTSEC-2026-0662: digest and prehash
