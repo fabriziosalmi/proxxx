@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/fabriziosalmi/proxxx"
 url: "https://github.com/fabriziosalmi/proxxx"
 license: "MIT"
-version: "0.20.0"
-date-released: "2026-12-07"
+version: "0.21.0"
+date-released: "2026-12-13"
 keywords:
   - "cli"
   - "devops"

@@ -16,6 +16,20 @@ SemVer contract:
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-13
+
+Headline: **`upgrade-check` says which nodes still miss a Proxmox
+security fix.** It lists, per node, the packages below the version that
+fixes a Proxmox VE security advisory of 2026-12-10, among them the LXC
+privilege escalation fixed in `pve-container` 6.1.29. The binary moves
+to p521 0.14.1 for RUSTSEC-2026-0662; the fuzz build drops the last rsa
+affected by RUSTSEC-2023-0071, which the audit no longer ignores. What
+reaches existing setups:
+`upgrade-check` reads one more endpoint per node
+(`/nodes/{node}/apt/versions`, which needs `Sys.Audit` on the node) and
+prints a new section, and its JSON gains three fields. Exit codes,
+existing JSON fields and the config schema are unchanged.
+
 ### Added
 
 - `upgrade-check` lists, per node, the packages below the version that fixes
@@ -30,12 +44,25 @@ SemVer contract:
   `advisories_unchecked` and `summary.advisories`; existing fields are
   unchanged. Advisories never change `result` or the exit code, also when a
   node's package list cannot be read. PSA-2026-00120 is not checked: its
-  post names a fixed package that is not among its affected packages.
+  post names a fixed package that is not among its affected packages
+  (#594).
+- `CITATION.cff` gives the citation metadata for proxxx, and CI checks
+  that it names the version in `Cargo.toml` and the day of its CHANGELOG
+  section (#592).
 
 ### Security
 
 - p521 0.14.1, which russh pulls in, fixes RUSTSEC-2026-0662: digest and prehash
-  signing could leak the private key.
+  signing could leak the private key (#593).
+- The fuzz build uses rsa 0.10.0 like the main build, so neither lockfile
+  carries a version affected by RUSTSEC-2023-0071 (Marvin Attack). Its
+  ignore entry leaves `.cargo/audit.toml` and `deny.toml`: a vulnerable
+  rsa that comes back now fails CI instead of being skipped, and
+  `version --json` reports one audit ignore instead of two.
+
+### Dependencies
+
+- `rusqlite` 0.41.1 → 0.43.0 (#582), in both lockfiles.
 
 ## [0.20.0] - 2026-12-07
 
