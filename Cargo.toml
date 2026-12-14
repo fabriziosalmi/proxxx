@@ -81,7 +81,7 @@ dirs = "7.0.0"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 
 # SSH layer
-russh = "0.65"
+russh = "0.66"
 # `russh-keys` was folded back into `russh` proper in 0.60 — the
 # functionality lives at `russh::keys::*` now. russh pulls rsa 0.10.0
 # (directly and through ssh-key) for RSA user keys; 0.10.0 is the first
