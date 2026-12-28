@@ -131,11 +131,11 @@ pub const LIBRARY: &[IsoEntry] = &[
     IsoEntry {
         id: "ubuntu-22.04-cloud",
         distro: "Ubuntu",
-        version: "22.04 LTS (Jammy) build 20261109",
+        version: "22.04 LTS (Jammy) build 20261213",
         arch: "amd64",
-        url: "https://cloud-images.ubuntu.com/releases/jammy/release-20261109/ubuntu-22.04-server-cloudimg-amd64.img",
+        url: "https://cloud-images.ubuntu.com/releases/jammy/release-20261213/ubuntu-22.04-server-cloudimg-amd64.img",
         checksum: Some(Checksum::Sha256(
-            "77d19e53656f87c95f1f6c6be59c789083b3f77fa08f9d88011ee04085c61f87",
+            "3b788f8261b332ecda073aae2d3eed458b54a824479c045a4902bc4861932143",
         )),
         content: "import",
         size_mib: 700,
@@ -144,11 +144,11 @@ pub const LIBRARY: &[IsoEntry] = &[
     IsoEntry {
         id: "ubuntu-24.04-cloud",
         distro: "Ubuntu",
-        version: "24.04 LTS (Noble) build 20261017",
+        version: "24.04 LTS (Noble) build 20261213",
         arch: "amd64",
-        url: "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-amd64.img",
+        url: "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.img",
         checksum: Some(Checksum::Sha256(
-            "04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94",
+            "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2",
         )),
         content: "import",
         size_mib: 750,
@@ -157,12 +157,12 @@ pub const LIBRARY: &[IsoEntry] = &[
     IsoEntry {
         id: "debian-12-cloud",
         distro: "Debian",
-        version: "12 (Bookworm) build 20261117-2665",
+        version: "12 (Bookworm) build 20261217-2695",
         arch: "amd64",
-        url: "https://cloud.debian.org/images/cloud/bookworm/20261117-2665/debian-12-genericcloud-amd64-20261117-2665.qcow2",
+        url: "https://cloud.debian.org/images/cloud/bookworm/20261217-2695/debian-12-genericcloud-amd64-20261217-2695.qcow2",
         // Debian publishes ONLY SHA-512, never SHA-256.
         checksum: Some(Checksum::Sha512(
-            "946b917a37882f16e5b3b0b2cbe5744637d0cd36190b5b53cbb21d14a54557d5b45e9e523021b8f52c1707dbe470489f3515458e0680ded76ee2574b4a8daf1b",
+            "13fdbdd402156a8ba32e985c5fdf25288d6be4e0adb24a99ae3201335d0ccc960cdb484dcb9378ed7706cf56f3294bba74a4e81e2def278f3e7881abbd16d368",
         )),
         content: "import",
         size_mib: 350,
